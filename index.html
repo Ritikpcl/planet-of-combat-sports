@@ -275,7 +275,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
   </div>
 
   <div data-p="backup" hidden>
-    <div class="panel"><h3>Backup your members</h3><p class="note">Download a backup file now and then, and after big changes. If this browser's data is cleared, you can bring everything back from the file, including payments and attendance.</p>
+    <div class="panel"><h3>Backup your members</h3><p class="note">Download a backup file now and then, and after big changes. If anything goes wrong, you can bring everything back from the file, including payments and attendance.</p>
       <div class="cta"><button class="btn" type="button" id="driveBtn">Save backup to Google Drive</button><button class="btn quiet" type="button" id="exportBtn">Download backup</button><label class="btn quiet" for="importFile" style="flex-direction:row">Restore from backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
       <p class="msg" id="bMsg"></p></div>
   </div>
@@ -338,7 +338,7 @@ function renderPending(){const n=pending.length;$('signupTab').textContent='New 
   $('pendList').innerHTML=CLOUD?(n?pending.map(p=>`<div class="rrow">${p.photo&&/^data:image\//.test(p.photo)?`<img class="avatar" src="${esc(p.photo)}" alt="">`:''}<div class="who"><b>${esc(p.name)}</b> <small>${esc(p.disc||'')}</small><br><small>${esc(p.phone||'')} · ${p.height?esc(p.height)+' cm':'—'} · ${p.weight?esc(p.weight)+' kg':'—'}${p.blood?' · '+esc(p.blood):''} · signed up ${esc(nice((p.registered||'').slice(0,10)))}</small>${p.note?`<br><small>${esc(p.note)}</small>`:''}</div>${p.phone?`<a class="btn sm ghost" href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}">Call</a>`:''}<button class="btn sm" type="button" data-approve="${esc(p.id)}">Approve</button><button class="btn sm quiet" type="button" data-reject="${esc(p.id)}">Reject</button></div>`).join(''):'<p class="empty">No new sign-ups.</p>'):'<p class="empty">Sign-ups could not be loaded right now.</p>'}
 $('pendList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.approve){const p=pending.find(x=>x.id===b.dataset.approve);if(!p)return;b.disabled=true;const t=todayStr();
-    const m=norm({id:p.id,name:p.name,phone:p.phone,disc:p.disc,height:p.height,weight:p.weight,blood:p.blood,photo:p.photo||'',note:p.note||'',join:t,fee:feeFor(p.disc)??'',due:addMonths(t),code:nextCode(),created:new Date().toISOString()});
+    const m=norm({id:p.id,name:p.name,phone:p.phone,disc:p.disc,height:p.height,weight:p.weight,blood:p.blood,photo:p.photo||'',note:p.note||'',join:t,fee:feeFor(p.disc)??'',due:t,code:nextCode(),created:new Date().toISOString()});
     try{await api('save',{member:m});members.push(m);pending=pending.filter(x=>x.id!==p.id);persist();refresh();renderPending();$('pendMsg').textContent=`${m.name} approved as ${m.code}. Record their first payment in Fees.`}catch{b.disabled=false;$('pendMsg').textContent='Could not approve. Try again.'}}
   if(b.dataset.reject){const p=pending.find(x=>x.id===b.dataset.reject);if(!p)return;openModal(`<p>Reject and delete the sign-up from ${esc(p.name)}?</p><div class="cta"><button class="btn" type="button" id="rejYes">Reject</button></div>`);
     $('rejYes').onclick=async()=>{try{await api('delete',{id:p.id});pending=pending.filter(x=>x.id!==p.id);renderPending();$('pendMsg').textContent='Sign-up from '+p.name+' removed.'}catch{$('pendMsg').textContent='Could not remove it. Try again.'}closeModal()}}
@@ -523,7 +523,7 @@ function renderCal(){const m=byId($('calSel').value);const y=calM.getFullYear(),
   for(let d=1;d<=n;d++){const k=y+'-'+pad(mo+1)+'-'+pad(d);h+=`<div class="${set.has(k)?'on':''}">${d}</div>`}$('cal').innerHTML=h;
   if(!m){$('calStat').textContent='';return}
   let streak=0,d=todayStr();if(!set.has(d))d=addDays(d,-1);while(set.has(d)){streak++;d=addDays(d,-1)}
-  $('calStat').textContent=`${monthVisits(m,y,mo)} visit${monthVisits(m,y,mo)===1?'':'s'} this month · ${streak}-day streak · ${(m.visits||[]).length} visits in total`}
+  $('calStat').textContent=`${monthVisits(m,y,mo)} visit${monthVisits(m,y,mo)===1?'':'s'} this month · ${streak}-day streak · ${(m.visits||[]).length} visit${(m.visits||[]).length===1?'':'s'} in total`}
 $('calSel').addEventListener('change',renderCal);
 $('calPrev').addEventListener('click',()=>{calM.setMonth(calM.getMonth()-1);renderCal()});
 $('calNext').addEventListener('click',()=>{calM.setMonth(calM.getMonth()+1);renderCal()});
