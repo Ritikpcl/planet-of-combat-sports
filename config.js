@@ -1,5 +1,5 @@
 // Academy details and weekly schedule shown on the site.
-// Edit this file to change them, then push to GitHub and Vercel redeploys.
+// Edit this file to change them, then push to GitHub and the site updates.
 // sampleSchedule: set to false once the timings below are the real ones.
 // Days: Monday ... Sunday. Times are 24-hour (HH:MM).
 // upiId: your UPI ID. Leave "" to hide the UPI box.
