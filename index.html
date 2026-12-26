@@ -173,18 +173,12 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
 
 <section id="desk" hidden><div class="wrap">
   <h2>Owner's desk</h2>
-  <p class="note">Member details are saved only in this browser, on this device. Nobody else who opens the site can see them. The PIN keeps casual visitors out of the desk on this device; with no server behind the site, it is not bank-level security. Use Backup to keep a copy or move them to another device.</p>
+  <p class="note">Member details are saved only in this browser, on this device. Nobody else who opens the site can see them. A passcode keeps casual visitors out of the desk; with no server behind the site, it is not bank-level security. Use Backup to keep a copy or move them to another device.</p>
   <div id="lockBox" class="panel" style="max-width:460px">
-    <form id="pinSet" hidden><h3>Set a PIN for the desk</h3><p class="note">Pick 4 to 8 digits. You'll need it each time you open the desk in this browser. Don't use your bank or UPI PIN.</p>
-      <label>New PIN<input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
-      <label style="margin-top:10px">Type it again<input id="pinNew2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
-      <div class="cta"><button class="btn" type="submit">Set PIN</button></div></form>
-    <form id="pinAsk" hidden><h3>Enter your desk PIN</h3>
-      <label>PIN<input id="pinIn" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8"></label>
-      <div class="cta"><button class="btn" type="submit" id="pinGo">Open desk</button><button class="btn quiet" type="button" id="pinForgot">Forgot PIN</button></div></form>
-    <div id="pinReset" hidden><h3>Reset the desk on this device</h3><p>Resetting removes the PIN <b>and every member, payment and check-in saved in this browser</b>. Afterwards you set a new PIN and can bring your data back with Restore from backup.</p>
-      <label>Type RESET to confirm<input id="resetWord" autocomplete="off"></label>
-      <div class="cta"><button class="btn" type="button" id="resetYes">Reset this device</button><button class="btn quiet" type="button" id="resetNo">Cancel</button></div></div>
+    <form id="pinAsk"><h3>Enter the desk passcode</h3>
+      <label>Passcode<input id="pinIn" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+      <div class="cta"><button class="btn" type="submit" id="pinGo">Open desk</button></div></form>
+    <p class="note">The passcode is kept in the site's settings on Vercel, not in the code.</p>
     <p class="msg" id="pinMsg"></p>
   </div>
   <div id="deskBody" hidden>
@@ -252,11 +246,6 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
     <div class="panel"><h3>Backup your members</h3><p class="note">Download a backup file now and then, and after big changes. If this browser's data is cleared, you can bring everything back from the file, including payments and attendance.</p>
       <div class="cta"><button class="btn" type="button" id="exportBtn">Download backup</button><label class="btn quiet" for="importFile" style="flex-direction:row">Restore from backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
       <p class="msg" id="bMsg"></p></div>
-    <div class="panel" style="margin-top:16px;max-width:460px"><h3>Change desk PIN</h3><form id="pinChange">
-      <label>Current PIN<input id="pinOld" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8"></label>
-      <label style="margin-top:10px">New PIN<input id="pinC1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
-      <label style="margin-top:10px">Type the new PIN again<input id="pinC2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>
-      <div class="cta"><button class="btn" type="submit">Change PIN</button></div></form><p class="msg" id="pcMsg"></p></div>
   </div>
   </div>
 </div></section>
@@ -505,33 +494,22 @@ $('exportBtn').addEventListener('click',()=>{saveBlob(new Blob([JSON.stringify({
 $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.members;if(!Array.isArray(list))throw 0;
   const map=new Map(members.map(m=>[m.id,m]));list.forEach(m=>{if(m&&m.id&&m.name)map.set(String(m.id),norm(m))});members=[...map.values()];save();$('bMsg').textContent='Restored. You now have '+members.length+' members.'}catch{$('bMsg').textContent='That file could not be read as a backup.'}e.target.value=''});
 
-/* ---------- desk PIN ---------- */
-const PKEY='pcs_pin_v1',UKEY='pcs_unlocked';
-const getPin=()=>{try{return JSON.parse(localStorage.getItem(PKEY)||'null')}catch{return null}};
-const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-async function hashPin(pin,salt,iter){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:iter,hash:'SHA-256'},k,256))}
-async function setPin(pin){const salt=hex(crypto.getRandomValues(new Uint8Array(16))),iter=150000;localStorage.setItem(PKEY,JSON.stringify({salt,iter,hash:await hashPin(pin,salt,iter)}))}
-async function checkPin(pin){const p=getPin();return !!p&&await hashPin(pin,p.salt,p.iter)===p.hash}
-const validPin=v=>/^\d{4,8}$/.test(v);
+/* ---------- desk passcode ---------- */
+// The passcode lives in the DESK_PIN environment variable on Vercel and is checked by /api/check-pin.
+const UKEY='pcs_unlocked';
 let fails=0,waitUntil=0;
 const unlocked=()=>{try{return sessionStorage.getItem(UKEY)==='1'}catch{return false}};
-function showLock(){const has=!!getPin(),open=has&&unlocked();$('deskBody').hidden=!open;$('lockBox').hidden=open;
-  $('pinSet').hidden=has;$('pinAsk').hidden=!has;$('pinReset').hidden=true;$('pinMsg').textContent='';
-  if(!open)setTimeout(()=>(has?$('pinIn'):$('pinNew')).focus(),50)}
-$('pinSet').addEventListener('submit',async e=>{e.preventDefault();const a=$('pinNew').value,b=$('pinNew2').value;
-  if(!validPin(a)){$('pinMsg').textContent='Use 4 to 8 digits.';return}if(a!==b){$('pinMsg').textContent="The two PINs don't match.";return}
-  try{await setPin(a);sessionStorage.setItem(UKEY,'1');$('pinNew').value=$('pinNew2').value='';showLock()}catch{$('pinMsg').textContent='This browser could not save the PIN.'}});
+function showLock(){const open=unlocked();$('deskBody').hidden=!open;$('lockBox').hidden=open;$('pinMsg').textContent='';if(!open)setTimeout(()=>$('pinIn').focus(),50)}
 $('pinAsk').addEventListener('submit',async e=>{e.preventDefault();const now=Date.now();if(now<waitUntil){$('pinMsg').textContent='Too many tries. Wait '+Math.ceil((waitUntil-now)/1000)+' seconds.';return}
-  const ok=await checkPin($('pinIn').value);$('pinIn').value='';
-  if(ok){fails=0;try{sessionStorage.setItem(UKEY,'1')}catch{}showLock()}else{fails++;if(fails>=5){waitUntil=Date.now()+30000;fails=0;$('pinMsg').textContent='Wrong PIN 5 times. Try again in 30 seconds.'}else $('pinMsg').textContent='Wrong PIN.'}});
-$('pinForgot').addEventListener('click',()=>{$('pinAsk').hidden=true;$('pinReset').hidden=false;$('resetWord').value='';$('pinMsg').textContent='';$('resetWord').focus()});
-$('resetNo').addEventListener('click',showLock);
-$('resetYes').addEventListener('click',()=>{if($('resetWord').value.trim().toUpperCase()!=='RESET'){$('pinMsg').textContent='Type RESET to confirm.';return}
-  try{localStorage.removeItem(PKEY);localStorage.removeItem(KEY);sessionStorage.removeItem(UKEY)}catch{}members=[];refresh();showLock();$('pinMsg').textContent='This device is reset. Set a new PIN, then use Restore from backup in the Backup tab.'});
+  const pin=$('pinIn').value;$('pinIn').value='';$('pinGo').disabled=true;$('pinMsg').textContent='Checking…';let r;
+  try{const res=await fetch('/api/check-pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin})});r={status:res.status,...(await res.json().catch(()=>({})))}}catch{r=null}
+  $('pinGo').disabled=false;
+  if(!r){$('pinMsg').textContent="Couldn't check the passcode. Check the internet connection and try again.";return}
+  if(r.error==='not_set'){$('pinMsg').textContent="The passcode isn't set up on the server yet.";return}
+  if(r.ok){fails=0;try{sessionStorage.setItem(UKEY,'1')}catch{}showLock();return}
+  fails++;if(fails>=5){waitUntil=Date.now()+30000;fails=0;$('pinMsg').textContent='Wrong passcode 5 times. Try again in 30 seconds.'}else $('pinMsg').textContent='Wrong passcode.'});
 $('lockBtn').addEventListener('click',()=>{try{sessionStorage.removeItem(UKEY)}catch{}stopScan();showLock()});
-$('pinChange').addEventListener('submit',async e=>{e.preventDefault();const o=$('pinOld').value,a=$('pinC1').value,b=$('pinC2').value;
-  if(!await checkPin(o)){$('pcMsg').textContent='The current PIN is wrong.';return}if(!validPin(a)){$('pcMsg').textContent='Use 4 to 8 digits.';return}if(a!==b){$('pcMsg').textContent="The new PINs don't match.";return}
-  try{await setPin(a);['pinOld','pinC1','pinC2'].forEach(i=>$(i).value='');$('pcMsg').textContent='PIN changed.'}catch{$('pcMsg').textContent='This browser could not save the PIN.'}});
+try{localStorage.removeItem('pcs_pin_v1')}catch{}
 
 /* ---------- tabs + boot ---------- */
 function showTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='cards')drawCard();if(t!=='attend')stopScan()}
