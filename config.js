@@ -1,0 +1,132 @@
+// Academy details and weekly schedule shown on the site.
+// Edit this file to change them, then push to GitHub and Netlify redeploys.
+// sampleSchedule: set to false once the timings below are the real ones.
+// Days: Monday ... Sunday. Times are 24-hour (HH:MM).
+window.SITE = {
+  "name": "Planet of Combat Sports",
+  "phone": "9315639422, 8800637442",
+  "address": "In front of Balaji Sweet, 40 Feet Road, Peer Baba Road Chowk, New Delhi, Delhi 110041",
+  "hours": "",
+  "sampleSchedule": true,
+  "schedule": [
+    {
+      "day": "Monday",
+      "start": "06:00",
+      "end": "07:30",
+      "cls": "Boxing",
+      "coach": ""
+    },
+    {
+      "day": "Monday",
+      "start": "17:00",
+      "end": "18:30",
+      "cls": "Kickboxing",
+      "coach": ""
+    },
+    {
+      "day": "Monday",
+      "start": "18:30",
+      "end": "20:00",
+      "cls": "MMA",
+      "coach": ""
+    },
+    {
+      "day": "Tuesday",
+      "start": "06:00",
+      "end": "07:30",
+      "cls": "Strength and conditioning",
+      "coach": ""
+    },
+    {
+      "day": "Tuesday",
+      "start": "17:00",
+      "end": "18:30",
+      "cls": "Boxing",
+      "coach": ""
+    },
+    {
+      "day": "Tuesday",
+      "start": "18:30",
+      "end": "20:00",
+      "cls": "Muay Thai",
+      "coach": ""
+    },
+    {
+      "day": "Wednesday",
+      "start": "06:00",
+      "end": "07:30",
+      "cls": "Boxing",
+      "coach": ""
+    },
+    {
+      "day": "Wednesday",
+      "start": "17:00",
+      "end": "18:30",
+      "cls": "Kickboxing",
+      "coach": ""
+    },
+    {
+      "day": "Wednesday",
+      "start": "18:30",
+      "end": "20:00",
+      "cls": "MMA",
+      "coach": ""
+    },
+    {
+      "day": "Thursday",
+      "start": "06:00",
+      "end": "07:30",
+      "cls": "Strength and conditioning",
+      "coach": ""
+    },
+    {
+      "day": "Thursday",
+      "start": "17:00",
+      "end": "18:30",
+      "cls": "Boxing",
+      "coach": ""
+    },
+    {
+      "day": "Thursday",
+      "start": "18:30",
+      "end": "20:00",
+      "cls": "Wrestling",
+      "coach": ""
+    },
+    {
+      "day": "Friday",
+      "start": "06:00",
+      "end": "07:30",
+      "cls": "Boxing",
+      "coach": ""
+    },
+    {
+      "day": "Friday",
+      "start": "17:00",
+      "end": "18:30",
+      "cls": "Kickboxing",
+      "coach": ""
+    },
+    {
+      "day": "Friday",
+      "start": "18:30",
+      "end": "20:00",
+      "cls": "MMA sparring",
+      "coach": ""
+    },
+    {
+      "day": "Saturday",
+      "start": "07:00",
+      "end": "09:00",
+      "cls": "Open mat and sparring",
+      "coach": ""
+    },
+    {
+      "day": "Saturday",
+      "start": "17:00",
+      "end": "18:30",
+      "cls": "Kids and teens",
+      "coach": ""
+    }
+  ]
+};

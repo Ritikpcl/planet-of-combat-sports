@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planet of Combat Sports</title>
+<meta name="description" content="Website for a combat sports academy with a weekly training schedule, location and contact number. The owner's desk tracks members, monthly fee due dates and reminders, and makes member ID cards showing height and weight. Bold red and black poster style with a ringed planet emblem, like a fight gym's site and admin panel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3f0,#111);--ink:light-dark(#151515,#f2efec);--mute:light-dark(#5d5753,#a9a29d);--red:#d7192b;--red2:light-dark(#a80f1e,#ff4555);--panel:light-dark(#fff,#1b1b1b);--line:light-dark(#ddd6d0,#2e2e2e);--dark:#121212;--ok:light-dark(#1d6b3a,#4fcf7d);--warn:light-dark(#9a5b00,#ffb547)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+h2{font-size:clamp(32px,5vw,48px)}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.scroll{overflow-x:auto}
+nav{position:sticky;top:0;z-index:5;background:var(--dark);color:#fff}
+nav .wrap{display:flex;align-items:center;gap:18px;min-height:60px;flex-wrap:wrap}
+nav .brand{font-family:Anton,sans-serif;font-size:20px;text-decoration:none;display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+nav .links{display:flex;gap:4px;flex-wrap:wrap}
+nav .links a{text-decoration:none;padding:10px 12px;border-radius:6px;font-weight:600;font-size:15px}
+nav .links a:hover,nav .links a:focus-visible{background:#2a2a2a}
+nav .links a.desk{background:var(--red)}
+.hero{background:var(--dark);color:#fff;padding:40px 0 56px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(44px,8vw,96px);text-transform:uppercase;letter-spacing:.5px}
+.hero h1 span{color:var(--red)}
+.hero p{color:#cfc9c4;font-size:17px;max-width:34em}
+.hero svg{width:100%;height:auto;max-height:460px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid transparent;font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none;background:var(--red);color:#fff}
+.btn.ghost{background:transparent;border-color:currentColor;color:inherit}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn.quiet{background:transparent;color:var(--red2);border-color:var(--line)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ff8a95;outline-offset:2px}
+.today{background:#1e1e1e;border-left:6px solid var(--red);border-radius:8px;padding:16px 18px;margin-top:8px}
+.today h3{font-size:22px;color:#fff}
+.today ul{list-style:none;padding:0;margin:0}
+.today li{display:flex;gap:12px;padding:6px 0;border-top:1px solid #333}
+.today li b{min-width:7.5em;color:#ff7b86}
+section{padding:56px 0}
+.band-red{background:var(--red);color:#fff}
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.day{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.day h3{font-size:22px;color:var(--red2)}
+.day.is-today{outline:3px solid var(--red)}
+.slot{padding:8px 0;border-top:1px solid var(--line)}
+.slot b{display:block;font-size:14px;color:var(--mute);font-weight:600}
+.slot span{font-weight:800}
+.slot small{display:block;color:var(--mute)}
+.empty{color:var(--mute)}
+.loc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.loc .big{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.25}
+.loc .phone{font-family:Anton,sans-serif;font-size:clamp(34px,6vw,56px);text-decoration:none;display:block}
+.note{font-size:14px;color:var(--mute)}
+.band-red .note{color:#ffe1e4}
+footer{background:var(--dark);color:#bbb;padding:28px 0;font-size:14px}
+#desk{background:var(--bg);border-top:8px solid var(--red)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 20px}
+.tabs button{min-height:44px;padding:0 16px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat b{font-family:Anton,sans-serif;font-size:44px;font-weight:400;display:block;line-height:1}
+.stat.over b{color:var(--red2)}.stat.soon b{color:var(--warn)}.stat.paid b{color:var(--ok)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid currentColor}
+.pill.over{color:var(--red2)}.pill.soon{color:var(--warn)}.pill.paid{color:var(--ok)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+form.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+input,select{font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.formacts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+.msg{min-height:1.4em;font-size:14px;color:var(--mute);margin-top:8px}
+.cardwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:20px;align-items:start}
+canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:block}
+.sched-edit td input,.sched-edit td select{min-width:110px}
+.dialog{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.dialog.open{display:flex}
+.dialog div{background:var(--panel);color:var(--ink);border-radius:12px;padding:22px;max-width:420px}
+[hidden]{display:none!important}
+@media(max-width:820px){.hero .wrap,.loc,.cardwrap{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:280px;order:-1}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#top"><svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="12" fill="#d7192b"/><ellipse cx="20" cy="20" rx="19" ry="6" fill="none" stroke="#fff" stroke-width="2.5" transform="rotate(-20 20 20)"/></svg><span class="aname">Planet of Combat Sports</span></a>
+  <div class="links"><a href="#schedule">Schedule</a><a href="#location">Location</a><a href="#contact">Contact</a><a href="#desk" class="desk" id="desklink" hidden>Owner's desk</a></div>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <div>
+    <h1><span class="aname1">Planet of</span><br><span>Combat</span> Sports</h1>
+    <p id="heroAddr">Address to be added</p>
+    <div class="cta"><a class="btn phlink" href="#contact">Call <span class="phtext">number to be added</span></a><a class="btn ghost" href="#schedule">See the schedule</a></div>
+    <div class="today"><h3 id="todayTitle">Today's classes</h3><ul id="todayList"><li class="empty">Loading the schedule…</li></ul></div>
+  </div>
+  <svg viewBox="0 0 500 500" role="img" aria-label="Ringed red planet with crossed fighting gloves">
+    <defs><radialGradient id="pl" cx="38%" cy="35%" r="70%"><stop offset="0" stop-color="#ff5a68"/><stop offset=".55" stop-color="#d7192b"/><stop offset="1" stop-color="#5a0710"/></radialGradient></defs>
+    <g fill="#fff" opacity=".7"><circle cx="60" cy="70" r="2"/><circle cx="440" cy="90" r="2.5"/><circle cx="420" cy="420" r="2"/><circle cx="80" cy="400" r="1.6"/><circle cx="250" cy="30" r="1.6"/><circle cx="470" cy="260" r="1.4"/><circle cx="30" cy="240" r="1.4"/></g>
+    <g class="ring"><ellipse cx="250" cy="250" rx="235" ry="62" fill="none" stroke="#3a3a3a" stroke-width="16" transform="rotate(-18 250 250)"/></g>
+    <circle cx="250" cy="250" r="150" fill="url(#pl)"/>
+    <path d="M150 190 q100 -30 200 10 M120 260 q130 -20 260 10 M150 330 q100 20 200 -10" stroke="#a10f1d" stroke-width="10" fill="none" opacity=".45" stroke-linecap="round"/>
+    <path d="M30 288 A235 62 -18 0 0 470 212" transform="rotate(0)" fill="none" stroke="#f2efec" stroke-width="14" stroke-linecap="round" opacity=".9"/>
+    <g transform="translate(250 250)">
+      <g transform="rotate(-28)"><rect x="-32" y="-96" width="64" height="86" rx="30" fill="#151515" stroke="#fff" stroke-width="5"/><rect x="-26" y="-14" width="52" height="34" rx="6" fill="#fff"/><path d="M-32 -62 q-22 6 -16 34 q6 14 20 8" fill="#151515" stroke="#fff" stroke-width="5"/></g>
+      <g transform="rotate(28)"><rect x="-32" y="-96" width="64" height="86" rx="30" fill="#151515" stroke="#fff" stroke-width="5"/><rect x="-26" y="-14" width="52" height="34" rx="6" fill="#fff"/><path d="M32 -62 q22 6 16 34 q-6 14 -20 8" fill="#151515" stroke="#fff" stroke-width="5"/></g>
+    </g>
+  </svg>
+</div></header>
+
+<section id="schedule"><div class="wrap">
+  <h2>Weekly training schedule</h2>
+  <p class="note" id="schedNote">Timings are a sample until the academy's real ones are saved.</p>
+  <div class="week" id="week"></div>
+</div></section>
+
+<section id="location" class="band-red"><div class="wrap loc">
+  <div><h2>Find the academy</h2><p class="big" id="addrBig">Address to be added</p><p id="hoursText"></p><a class="btn ghost" id="maplink" href="https://www.google.com/maps" hidden>Open in Google Maps</a></div>
+  <div id="contact"><h2>Call or WhatsApp</h2><div id="phones"><span class="phone">Number to be added</span></div><p class="note">Ask about trial classes, timings and fees.</p></div>
+</div></section>
+
+<section id="desk" hidden><div class="wrap">
+  <h2>Owner's desk</h2>
+  <p class="note">Member details are saved only in this browser, on this device. Nobody else who opens the site can see them. Use Backup to keep a copy or move them to another device.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="fees" aria-selected="true">Fees</button>
+    <button role="tab" data-t="members" aria-selected="false">Members</button>
+    <button role="tab" data-t="cards" aria-selected="false">ID cards</button>
+    <button role="tab" data-t="backup" aria-selected="false">Backup</button>
+  </div>
+
+  <div data-p="fees">
+    <div class="stats"><div class="stat over"><b id="sOver">0</b>Overdue</div><div class="stat soon"><b id="sSoon">0</b>Due in the next 7 days</div><div class="stat paid"><b id="sPaid">0</b>Paid up</div><div class="stat"><b id="sMonth">₹0</b>Due this month</div></div>
+    <div class="panel"><table class="stack"><thead><tr><th>Member</th><th>Fee</th><th>Due date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="feeRows"></tbody></table>
+    <p class="msg" id="feeMsg"></p></div>
+  </div>
+
+  <div data-p="members" hidden>
+    <div class="panel">
+      <h3 id="formTitle">Add a member</h3>
+      <form class="grid" id="mform">
+        <label>Full name<input id="f_name" required autocomplete="off"></label>
+        <label>Phone<input id="f_phone" inputmode="tel" autocomplete="off" placeholder="10-digit mobile"></label>
+        <label>Discipline<select id="f_disc"><option>Boxing</option><option>MMA</option><option>Kickboxing</option><option>Muay Thai</option><option>Wrestling</option><option>Brazilian Jiu-Jitsu</option><option>Fitness</option></select></label>
+        <label>Height (cm)<input id="f_height" type="number" min="50" max="250" step="0.1"></label>
+        <label>Weight (kg)<input id="f_weight" type="number" min="10" max="250" step="0.1"></label>
+        <label>Blood group<select id="f_blood"><option value="">Not given</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
+        <label>Joined on<input id="f_join" type="date"></label>
+        <label>Monthly fee (₹)<input id="f_fee" type="number" min="0" step="1"></label>
+        <label>Next fee due<input id="f_due" type="date"></label>
+        <div class="formacts"><button class="btn" type="submit" id="saveBtn">Save member</button><button class="btn quiet" type="button" id="cancelEdit" hidden>Cancel editing</button></div>
+      </form>
+      <p class="msg" id="mMsg"></p>
+    </div>
+    <div class="panel" style="margin-top:16px"><input id="search" placeholder="Search members" aria-label="Search members" style="margin-bottom:10px">
+      <table class="stack"><thead><tr><th>ID</th><th>Name</th><th>Discipline</th><th>Height</th><th>Weight</th><th>Actions</th></tr></thead><tbody id="memRows"></tbody></table></div>
+  </div>
+
+  <div data-p="cards" hidden>
+    <div class="cardwrap">
+      <canvas id="card" width="1012" height="638" aria-label="Member ID card"></canvas>
+      <div class="panel"><label>Member<select id="cardSel"></select></label><div class="cta"><button class="btn" id="dlCard" type="button">Download card</button></div><p class="msg" id="cardMsg"></p></div>
+    </div>
+  </div>
+
+  <div data-p="backup" hidden>
+    <div class="panel"><h3>Backup your members</h3><p class="note">Download a backup file now and then, and after big changes. If this browser's data is cleared, you can bring everything back from the file.</p>
+      <div class="cta"><button class="btn" type="button" id="exportBtn">Download backup</button><label class="btn quiet" for="importFile" style="flex-direction:row">Restore from backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
+      <p class="msg" id="bMsg"></p></div>
+  </div>
+</div></section>
+
+<footer><div class="wrap"><span class="aname">Planet of Combat Sports</span> · <span class="addrFoot">Address to be added</span> · <span class="phtext">Number to be added</span> · <a href="#desk">Owner's desk</a></div></footer>
+
+<div class="dialog" id="dlg" role="dialog" aria-modal="true"><div><p id="dlgText"></p><div class="cta"><button class="btn" id="dlgYes" type="button">Delete</button><button class="btn quiet" id="dlgNo" type="button">Keep</button></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{if(!s)return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const todayStr=()=>ymd(new Date());
+const nice=s=>{const d=parse(s);return d?d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—'};
+const addMonth=s=>{const d=parse(s)||new Date();const day=d.getDate();const n=new Date(d.getFullYear(),d.getMonth()+1,1);n.setDate(Math.min(day,new Date(n.getFullYear(),n.getMonth()+1,0).getDate()));return ymd(n)};
+const fmt12=t=>{if(!t)return'';let [h,m]=t.split(':').map(Number);const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+pad(m)+' '+ap};
+const digits=s=>String(s||'').replace(/\D/g,'');
+
+let S={name:'Planet of Combat Sports',phone:'',address:'',hours:'',schedule:[],...(window.SITE||{})};
+let members=[];let editId=null;
+const KEY='pcs_members_v1';
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(members));return true}catch{return false}}
+function refresh(){renderFees();renderMembers();renderCardSel()}
+const store={update(id,v){const m=members.find(x=>x.id===id);if(m)Object.assign(m,v);if(!persist())throw 0;refresh()},add(v){v.id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);members.push(v);if(!persist())throw 0;refresh()},del(id){members=members.filter(x=>x.id!==id);if(!persist())throw 0;refresh()}};
+
+/* ---------- public site ---------- */
+function renderSettings(){
+  const name=S.name||'Planet of Combat Sports';
+  document.querySelectorAll('.aname').forEach(e=>e.textContent=name);
+  document.title=name;
+  const ph=S.phone||'';
+  document.querySelectorAll('.phtext').forEach(e=>e.textContent=ph||'Number to be added');
+  const nums=ph.split(/[,\/;]| or /).map(x=>x.trim()).filter(Boolean);
+  document.querySelectorAll('.phlink').forEach(a=>{a.href=nums[0]?('tel:'+nums[0].replace(/[^\d+]/g,'')):'#contact'});
+  document.querySelectorAll('.hero .phtext').forEach(e=>e.textContent=nums[0]||'number to be added');
+  $('phones').innerHTML=nums.length?nums.map(n=>`<a class="phone" href="tel:${esc(n.replace(/[^\d+]/g,''))}">${esc(n)}</a>`).join(''):'<span class="phone">Number to be added</span>';
+  const addr=S.address||'Address to be added';
+  $('heroAddr').textContent=addr;$('addrBig').textContent=addr;document.querySelector('.addrFoot').textContent=addr;
+  $('hoursText').textContent=S.hours||'';
+  const ml=$('maplink');if(S.address){ml.hidden=false;ml.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(name+', '+S.address)}else ml.hidden=true;
+  renderSchedule();
+}
+function sched(){return Array.isArray(S.schedule)?S.schedule:[]}
+function renderSchedule(){
+  const list=sched();const td=DAYS[(new Date().getDay()+6)%7];
+  $('schedNote').hidden=!S.sampleSchedule;
+  $('week').innerHTML=DAYS.map(d=>{const items=list.filter(x=>x.day===d).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+    return `<div class="day${d===td?' is-today':''}"><h3>${d}</h3>${items.length?items.map(x=>`<div class="slot"><b>${esc(fmt12(x.start))} to ${esc(fmt12(x.end))}</b><span>${esc(x.cls)}</span>${x.coach?`<small>${esc(x.coach)}</small>`:''}</div>`).join(''):'<p class="empty">Rest day</p>'}</div>`}).join('');
+  const t=list.filter(x=>x.day===td).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+  $('todayTitle').textContent="Today's classes · "+td;
+  $('todayList').innerHTML=t.length?t.map(x=>`<li><b>${esc(fmt12(x.start))}</b><span>${esc(x.cls)}</span></li>`).join(''):(S.schedule?'<li class="empty">No classes today</li>':'<li class="empty">Schedule coming soon</li>');
+}
+
+/* ---------- fees ---------- */
+function status(m){if(!m.due)return{k:'',t:'No due date'};const t=parse(todayStr()),d=parse(m.due);const diff=Math.round((d-t)/864e5);
+  if(diff<0)return{k:'over',t:'Overdue by '+(-diff)+' day'+(diff===-1?'':'s')};if(diff<=7)return{k:'soon',t:diff===0?'Due today':'Due in '+diff+' day'+(diff===1?'':'s')};return{k:'paid',t:'Paid up'}}
+function reminderText(m){const st=status(m);const when=st.k==='over'?'was due on '+nice(m.due):'is due on '+nice(m.due);
+  return `Hi ${m.name}, this is a reminder from ${S.name||'Planet of Combat Sports'}. Your monthly fee of ₹${m.fee||0} ${when}. Please pay at the academy. Thank you!`}
+function waLink(m){let p=digits(m.phone);if(p.length===10)p='91'+p;return p?'https://wa.me/'+p+'?text='+encodeURIComponent(reminderText(m)):''}
+function renderFees(){
+  const rows=[...members].sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
+  let o=0,s=0,p=0,month=0;const now=new Date();
+  rows.forEach(m=>{const k=status(m).k;if(k==='over')o++;else if(k==='soon')s++;else if(k==='paid')p++;const d=parse(m.due);if(d&&(k==='over'||(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear())))month+=Number(m.fee)||0});
+  $('sOver').textContent=o;$('sSoon').textContent=s;$('sPaid').textContent=p;$('sMonth').textContent='₹'+month.toLocaleString('en-IN');
+  $('feeRows').innerHTML=rows.length?rows.map(m=>{const st=status(m);const wa=waLink(m);
+    return `<tr><td><b>${esc(m.name)}</b><br><small class="note">${esc(m.code)}</small></td><td>₹${esc(m.fee||0)}</td><td>${esc(nice(m.due))}</td><td><span class="pill ${st.k}">${esc(st.t)}</span></td><td><div class="acts"><button class="btn sm" data-paid="${esc(m.id)}">Mark paid</button>${wa&&st.k!=='paid'?`<a class="btn sm ghost" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp reminder</a>`:''}${st.k!=='paid'?`<button class="btn sm quiet" data-copy="${esc(m.id)}">Copy message</button>`:''}</div></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">No members yet. Add them in the Members tab.</td></tr>';
+}
+$('feeRows').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.paid){const m=members.find(x=>x.id===b.dataset.paid);if(!m)return;const next=addMonth(m.due||todayStr());b.disabled=true;
+    try{store.update(m.id,{due:next,lastPaid:todayStr()});$('feeMsg').textContent=`Marked ${m.name}'s fee as paid. Next due ${nice(next)}.`}catch(err){$('feeMsg').textContent='Could not save that. Try again.';b.disabled=false}}
+  if(b.dataset.copy){const m=members.find(x=>x.id===b.dataset.copy);try{await navigator.clipboard.writeText(reminderText(m));$('feeMsg').textContent='Reminder copied. Paste it into SMS or WhatsApp.'}catch{$('feeMsg').textContent=reminderText(m)}}
+});
+
+/* ---------- members ---------- */
+const F=['name','phone','disc','height','weight','blood','join','fee','due'];
+function nextCode(){let mx=0;members.forEach(m=>{const n=parseInt(String(m.code||'').replace(/\D/g,''),10);if(n>mx)mx=n});return 'PCS-'+String(mx+1).padStart(4,'0')}
+function renderMembers(){
+  const q=$('search').value.trim().toLowerCase();
+  const rows=[...members].sort((a,b)=>String(a.code).localeCompare(String(b.code))).filter(m=>!q||(m.name+' '+m.code+' '+m.disc).toLowerCase().includes(q));
+  $('memRows').innerHTML=rows.length?rows.map(m=>`<tr><td>${esc(m.code)}</td><td><b>${esc(m.name)}</b>${m.phone?`<br><small class="note">${esc(m.phone)}</small>`:''}</td><td>${esc(m.disc)}</td><td>${m.height?esc(m.height)+' cm':'—'}</td><td>${m.weight?esc(m.weight)+' kg':'—'}</td><td><div class="acts"><button class="btn sm quiet" data-edit="${esc(m.id)}">Edit</button><button class="btn sm quiet" data-card="${esc(m.id)}">ID card</button><button class="btn sm quiet" data-del="${esc(m.id)}">Delete</button></div></td></tr>`).join(''):`<tr><td colspan="6" class="empty">${members.length?'No match':'No members yet'}</td></tr>`;
+}
+$('search').addEventListener('input',renderMembers);
+function fillForm(m){F.forEach(k=>$('f_'+k).value=m?.[k]??'');if(!m){$('f_disc').value='Boxing';$('f_join').value=todayStr();$('f_due').value=addMonth(todayStr())}}
+function resetForm(){editId=null;fillForm(null);$('formTitle').textContent='Add a member';$('saveBtn').textContent='Save member';$('cancelEdit').hidden=true}
+$('cancelEdit').addEventListener('click',resetForm);
+$('mform').addEventListener('submit',async e=>{e.preventDefault();
+  const v={};F.forEach(k=>v[k]=$('f_'+k).value.trim());['height','weight','fee'].forEach(k=>v[k]=v[k]===''?'':Number(v[k]));
+  if(!v.name){$('mMsg').textContent='Add the member\'s name first.';return}
+  $('saveBtn').disabled=true;
+  try{if(editId){store.update(editId,v);$('mMsg').textContent=v.name+' updated.'}
+    else{v.code=nextCode();v.created=new Date().toISOString();store.add(v);$('mMsg').textContent=v.name+' added as '+v.code+'.'}
+    resetForm()}catch(err){$('mMsg').textContent='Could not save. This browser may be blocking storage.'}
+  $('saveBtn').disabled=false});
+let pendingDel=null;
+$('memRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.edit){const m=members.find(x=>x.id===b.dataset.edit);editId=m.id;fillForm(m);$('formTitle').textContent='Edit '+m.name;$('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;$('f_name').focus()}
+  if(b.dataset.card){$('cardSel').value=b.dataset.card;showTab('cards');drawCard()}
+  if(b.dataset.del){const m=members.find(x=>x.id===b.dataset.del);pendingDel=m;$('dlgText').textContent=`Delete ${m.name} (${m.code})? This can't be undone.`;$('dlg').classList.add('open');$('dlgNo').focus()}
+});
+$('dlgNo').addEventListener('click',()=>{$('dlg').classList.remove('open');pendingDel=null});
+$('dlgYes').addEventListener('click',async()=>{const m=pendingDel;$('dlg').classList.remove('open');pendingDel=null;if(!m)return;try{store.del(m.id);$('mMsg').textContent=m.name+' deleted.'}catch{$('mMsg').textContent='Could not delete. Try again.'}});
+
+/* ---------- ID card ---------- */
+function renderCardSel(){const sel=$('cardSel');const cur=sel.value;sel.innerHTML=members.length?[...members].sort((a,b)=>String(a.code).localeCompare(String(b.code))).map(m=>`<option value="${esc(m.id)}">${esc(m.code)} · ${esc(m.name)}</option>`).join(''):'<option value="">No members yet</option>';if(members.some(m=>m.id===cur))sel.value=cur;drawCard()}
+$('cardSel').addEventListener('change',drawCard);
+function fit(ctx,text,max,size,font){let s=size;do{ctx.font=font.replace('#',s)}while(ctx.measureText(text).width>max&&--s>12);return s}
+function drawCard(){
+  const c=$('card'),x=c.getContext('2d'),W=c.width,H=c.height;const m=members.find(v=>v.id===$('cardSel').value)||{name:'Member name',code:'PCS-0000',disc:'Boxing',height:'',weight:'',blood:'',join:'',due:''};
+  x.clearRect(0,0,W,H);x.fillStyle='#fff';x.beginPath();x.roundRect(0,0,W,H,36);x.fill();x.save();x.clip();
+  x.fillStyle='#121212';x.fillRect(0,0,W,170);x.fillStyle='#d7192b';x.fillRect(0,170,W,14);
+  // logo
+  x.fillStyle='#d7192b';x.beginPath();x.arc(95,85,42,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=7;x.beginPath();x.ellipse(95,85,70,20,-0.35,0,7);x.stroke();
+  x.fillStyle='#fff';const nm=(S.name||'Planet of Combat Sports').toUpperCase();fit(x,nm,W-230,60,'# px Anton, Impact, sans-serif');x.textBaseline='middle';x.fillText(nm,190,72);
+  x.font='600 26px Inter, sans-serif';x.fillStyle='#ff8a95';x.fillText('MEMBER ID CARD',192,128);
+  // photo box
+  x.fillStyle='#efeae6';x.beginPath();x.roundRect(48,220,210,250,18);x.fill();x.fillStyle='#b9b0aa';x.beginPath();x.arc(153,315,52,0,7);x.fill();x.beginPath();x.ellipse(153,440,82,58,0,Math.PI,0);x.fill();
+  x.font='500 18px Inter, sans-serif';x.fillStyle='#8a817b';x.textAlign='center';x.fillText('Paste photo',153,490);x.textAlign='left';
+  // name + id
+  x.fillStyle='#121212';fit(x,m.name,W-340,58,'# px Anton, Impact, sans-serif');x.fillText(m.name,290,240);
+  x.font='800 30px Inter, sans-serif';x.fillStyle='#d7192b';x.fillText(m.code||'',290,292);
+  const cells=[['Discipline',m.disc||'—'],['Height',m.height?m.height+' cm':'—'],['Weight',m.weight?m.weight+' kg':'—'],['Blood group',m.blood||'—'],['Member since',m.join?nice(m.join):'—'],['Fee paid till',m.due?nice(m.due):'—']];
+  cells.forEach(([k,v],i)=>{const cx=290+(i%3)*230,cy=345+Math.floor(i/3)*82;x.font='600 18px Inter, sans-serif';x.fillStyle='#7a726d';x.fillText(k.toUpperCase(),cx,cy);x.font='800 28px Inter, sans-serif';x.fillStyle='#121212';fit(x,String(v),215,28,'800 # px Inter, sans-serif');x.fillText(String(v),cx,cy+34)});
+  x.fillStyle='#121212';x.fillRect(0,H-96,W,96);x.fillStyle='#fff';
+  const addr=S.address||'Address to be added';fit(x,addr,W-96,24,'500 # px Inter, sans-serif');x.fillText(addr,48,H-64);
+  x.font='800 26px Inter, sans-serif';x.fillStyle='#ff8a95';x.fillText('Phone: '+(S.phone||'to be added'),48,H-28);
+  x.restore();
+}
+function saveBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+$('dlCard').addEventListener('click',()=>{const m=members.find(v=>v.id===$('cardSel').value);if(!m){$('cardMsg').textContent='Add a member first.';return}
+  $('card').toBlob(b=>{saveBlob(b,((m.code||'card')+'-'+m.name).replace(/[^\w-]+/g,'_')+'.png');$('cardMsg').textContent='Card downloaded.'},'image/png')});
+
+/* ---------- backup ---------- */
+$('exportBtn').addEventListener('click',()=>{saveBlob(new Blob([JSON.stringify({app:'pcs',saved:new Date().toISOString(),members},null,2)],{type:'application/json'}),'pcs-members-'+todayStr()+'.json');$('bMsg').textContent='Backup downloaded with '+members.length+' member'+(members.length===1?'':'s')+'.'});
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.members;if(!Array.isArray(list))throw 0;
+  const byId=new Map(members.map(m=>[m.id,m]));list.forEach(m=>{if(m&&m.id&&m.name)byId.set(String(m.id),m)});members=[...byId.values()];if(!persist())throw 0;refresh();$('bMsg').textContent='Restored. You now have '+members.length+' members.'}catch{$('bMsg').textContent='That file could not be read as a backup.'}e.target.value=''});
+
+/* ---------- tabs ---------- */
+function showTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='cards')drawCard()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
+
+/* ---------- boot ---------- */
+renderSettings();resetForm();members=load();refresh();
+document.fonts?.ready?.then(drawCard);
+function route(){const on=location.hash==='#desk';$('desk').hidden=!on;$('desklink').hidden=!on;if(on)$('desk').scrollIntoView?.()}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body>
+</html>
