@@ -1,6 +1,6 @@
 // Public member sign-up. Saves the form as a "pending" member for the owner to approve.
 const crypto = require('crypto');
-const { readBody, dbConfigured, db } = require('../lib/server');
+const { readBody, dbConfigured, db } = require('./_lib/server');
 
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
 const num = (v, lo, hi) => { if (v === '' || v == null) return ''; const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
@@ -8,7 +8,7 @@ const num = (v, lo, hi) => { if (v === '' || v == null) return ''; const n = Num
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ ok: false }); return; }
-  if (!dbConfigured()) { res.status(503).json({ ok: false, error: 'not_set' }); return; }
+  if (!dbConfigured()) { res.status(503).json({ ok: false, error: 'unavailable' }); return; }
   const b = readBody(req);
   if (b.website) { res.status(200).json({ ok: true }); return; } // hidden field: bots fill it
   const name = str(b.name, 80), phone = str(b.phone, 20).replace(/[^\d+ ]/g, '');

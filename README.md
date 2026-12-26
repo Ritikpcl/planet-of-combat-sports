@@ -25,11 +25,14 @@ Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visit
 
 ## How data is stored
 
-Members, payments, attendance and photos live in a Supabase database (one `members` table, see [`supabase/schema.sql`](supabase/schema.sql)). The browser never talks to Supabase directly: the Vercel functions in `api/` do, using the secret key from Vercel's environment variables. Row level security is on with no policies, so the public key can read nothing.
+Members, payments, attendance and photos live in a Supabase database (one `members` table, see [`supabase/schema.sql`](supabase/schema.sql)). The browser never talks to Supabase directly: the Vercel functions in `api/` do (shared code in `api/_lib/`), using the secret key from Vercel's environment variables. Row level security is on with no policies, so the public key can read nothing.
 
 - `api/register.js`: public sign-up, saved as a pending member.
 - `api/check-pin.js`: checks the desk passcode and returns a 12-hour desk token.
 - `api/desk.js`: list, save, delete and import members; needs the desk token.
+- `api/health.js`: returns only `{ ok }`, for a quick check that the desk is ready.
+
+`.vercelignore` keeps this README and the SQL file off the live site, and the page itself shows no setup details.
 
 The desk also keeps a copy in the browser, so it keeps working offline; changes are sent to the database when the connection is back. Until the database is connected, everything is saved only in the browser, as before.
 

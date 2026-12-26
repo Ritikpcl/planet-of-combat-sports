@@ -1,5 +1,5 @@
 // Owner's desk data API. Every call needs the token from /api/check-pin.
-const { readBody, tokenOk, dbConfigured, db } = require('../lib/server');
+const { readBody, tokenOk, dbConfigured, db } = require('./_lib/server');
 
 const idOk = (v) => typeof v === 'string' && /^[\w-]{1,80}$/.test(v);
 const cleanMember = (m) => {
@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.status(405).json({ ok: false }); return; }
   if (!tokenOk(req)) { res.status(401).json({ ok: false, error: 'locked' }); return; }
-  if (!dbConfigured()) { res.status(503).json({ ok: false, error: 'db_not_set' }); return; }
+  if (!dbConfigured()) { res.status(503).json({ ok: false, error: 'unavailable' }); return; }
   const b = readBody(req);
   const now = new Date().toISOString();
   try {
