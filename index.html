@@ -138,7 +138,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
 <body>
 <nav><div class="wrap">
   <a class="brand" href="#top"><img src="logo.jpg" alt="" width="52" height="42" style="height:42px;width:auto;border-radius:4px"><span class="aname">Planet of Combat Sports</span></a>
-  <div class="links"><a href="#schedule">Schedule</a><a href="#fees">Fees</a><a href="#location">Location</a><a href="#contact">Contact</a><a href="#desk" class="desk" id="desklink" hidden>Owner's desk</a></div>
+  <div class="links"><a href="#schedule">Schedule</a><a href="#fees">Fees</a><a href="#join">Join</a><a href="#location">Location</a><a href="#contact">Contact</a><a href="#desk" class="desk" id="desklink" hidden>Owner's desk</a></div>
 </div></nav>
 
 <header class="hero" id="top"><div class="wrap">
@@ -168,6 +168,27 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
   </div>
 </div></section>
 
+<section id="join" style="padding-top:0"><div class="wrap">
+  <h2>Join the academy</h2>
+  <div class="panel" style="max-width:760px">
+    <p>Fill in your details and the academy will call you to confirm your batch and fees.</p>
+    <form class="grid" id="jform" novalidate>
+      <label>Full name<input id="j_name" required autocomplete="name"></label>
+      <label>Mobile number<input id="j_phone" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile" required></label>
+      <label>Discipline<select id="j_disc"></select></label>
+      <label>Height (cm)<input id="j_height" type="number" min="50" max="250" step="0.1"></label>
+      <label>Weight (kg)<input id="j_weight" type="number" min="10" max="250" step="0.1"></label>
+      <label>Blood group<select id="j_blood"><option value="">Not sure</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></label>
+      <label style="grid-column:1/-1">Anything we should know? (optional)<input id="j_note" maxlength="300" placeholder="Injuries, preferred timing, experience"></label>
+      <div class="photofield" style="grid-column:1/-1"><span class="plabel">Photo for your ID card (optional)</span><div class="prow"><img id="j_photoPrev" alt="Your photo preview" hidden style="width:60px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><label class="btn quiet sm" for="j_photo" style="flex-direction:row">Take or choose photo<input id="j_photo" type="file" accept="image/*" hidden></label></div></div>
+      <input id="j_site" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+      <p class="note" style="grid-column:1/-1">Your details go only to the academy and are used for your membership.</p>
+      <div class="formacts"><button class="btn" type="submit" id="jBtn">Send my details</button></div>
+    </form>
+    <p class="msg" id="jMsg"></p>
+  </div>
+</div></section>
+
 <section id="location" class="band-red"><div class="wrap loc">
   <div><h2>Find the academy</h2><p class="big" id="addrBig">Address to be added</p><p id="hoursText"></p><a class="btn ghost" id="maplink" href="https://www.google.com/maps" hidden>Open in Google Maps</a></div>
   <div id="contact"><h2>Call or WhatsApp</h2><div id="phones"><span class="phone">Number to be added</span></div>
@@ -177,7 +198,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
 
 <section id="desk" hidden><div class="wrap">
   <h2>Owner's desk</h2>
-  <p class="note">Member details are saved only in this browser, on this device. Nobody else who opens the site can see them. A passcode keeps casual visitors out of the desk; with no server behind the site, it is not bank-level security. Use Backup to keep a copy or move them to another device.</p>
+  <p class="note">Member details are saved in the online database once it is connected, with a copy on this device so the desk works offline. Keep the desk passcode private, because anyone with it can see member details.</p>
   <div id="lockBox" class="panel" style="max-width:460px">
     <form id="pinAsk"><h3>Enter the desk passcode</h3>
       <label>Passcode<input id="pinIn" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -190,12 +211,18 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
   <div class="rrow" id="bkNag" hidden><div class="who"><b id="bkNagText">Time for a backup</b><br><small>Your members are saved only on this device.</small></div><button class="btn sm" type="button" id="bkNagBtn">Save backup to Google Drive</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="fees" aria-selected="true">Fees</button>
+    <button role="tab" data-t="signups" aria-selected="false" id="signupTab">New sign-ups</button>
     <button role="tab" data-t="attend" aria-selected="false">Attendance</button>
     <button role="tab" data-t="members" aria-selected="false">Members</button>
     <button role="tab" data-t="cards" aria-selected="false">ID cards</button>
     <button role="tab" data-t="backup" aria-selected="false">Backup</button>
   </div>
 
+  <div class="rrow" id="cloudBar" hidden><div class="who"><b id="cloudText"></b><br><small id="cloudSub"></small></div><button class="btn sm" type="button" id="cloudBtn" hidden></button></div>
+  <div data-p="signups" hidden>
+    <div class="panel"><h3>New sign-ups from the website</h3><p class="note">Approve to give them a member ID, set their fee from the discipline and start a one-month plan from today. You can edit details afterwards in Members.</p>
+      <div class="remind" id="pendList"></div><p class="msg" id="pendMsg"></p></div>
+  </div>
   <div data-p="fees">
     <div class="stats"><div class="stat over"><b id="sOver">0</b>Expired</div><div class="stat soon"><b id="sSoon">0</b>Ending in 7 days</div><div class="stat paid"><b id="sPaid">0</b>Active</div><div class="stat"><b id="sMonth">₹0</b>Collected this month</div></div>
     <h3>Reminders to send today</h3>
@@ -290,7 +317,33 @@ function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return A
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(members));return true}catch{return false}}
 function refresh(){renderFees();renderMembers();renderSelects();renderAttend();if(typeof renderNag==='function')renderNag()}
 const byId=id=>members.find(x=>x.id===id);
-function save(){if(!persist())throw new Error('storage');refresh()}
+/* online database (Supabase via /api/desk); the browser copy stays as a cache */
+let CLOUD=false,TOKEN=null,pending=[];const DIRTY=new Set(JSON.parse((()=>{try{return localStorage.getItem('pcs_dirty')||'[]'}catch{return '[]'}})()));
+const keepDirty=()=>{try{localStorage.setItem('pcs_dirty',JSON.stringify([...DIRTY]))}catch{}};
+async function api(action,payload={}){const r=await fetch('/api/desk',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(TOKEN||'')},body:JSON.stringify({action,...payload})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok){const e=new Error(j.error||'http');e.status=r.status;throw e}return j}
+function cloudBar(text,sub,btn,fn){$('cloudBar').hidden=!text;$('cloudText').textContent=text||'';$('cloudSub').textContent=sub||'';$('cloudBtn').hidden=!btn;$('cloudBtn').textContent=btn||'';$('cloudBtn').onclick=fn||null}
+async function pushDirty(){if(!CLOUD||!DIRTY.size)return;for(const id of [...DIRTY]){const m=byId(id);try{if(m)await api('save',{member:m});else await api('delete',{id});DIRTY.delete(id)}catch{break}}keepDirty();
+  if(DIRTY.size)cloudBar('Some changes are not saved online yet','They are kept on this device. Check the internet connection and try again.','Try again',pushDirty);else if(!$('cloudBar').dataset.keep)cloudBar('')}
+function markDirty(id){DIRTY.add(id);keepDirty();pushDirty()}
+function save(m){if(!persist())throw new Error('storage');refresh();if(m)markDirty(m.id)}
+function cloudDelete(id){markDirty(id)}
+async function loadCloud(){if(!TOKEN)return;try{const {rows}=await api('list');CLOUD=true;$('cloudBar').dataset.keep='';
+  const active=rows.filter(r=>r.status==='active').map(r=>norm({...r.data,id:r.id}));pending=rows.filter(r=>r.status==='pending').map(r=>({id:r.id,...r.data}));
+  const local=members;const online=new Set(active.map(m=>m.id));const onlyLocal=local.filter(m=>!online.has(m.id)&&!DIRTY.has(m.id));
+  members=active.map(m=>DIRTY.has(m.id)&&byIdIn(local,m.id)?byIdIn(local,m.id):m);local.filter(m=>DIRTY.has(m.id)&&!online.has(m.id)).forEach(m=>members.push(m));persist();refresh();renderPending();
+  if(onlyLocal.length){$('cloudBar').dataset.keep='1';cloudBar(onlyLocal.length+' member'+(onlyLocal.length===1?' is':'s are')+' saved only on this device','Upload them so they are in the online database and on every device.','Upload to online database',async()=>{try{for(let i=0;i<onlyLocal.length;i+=40)await api('import',{members:onlyLocal.slice(i,i+40)});onlyLocal.forEach(m=>members.push(m));persist();refresh();$('cloudBar').dataset.keep='';cloudBar('Uploaded '+onlyLocal.length+' member'+(onlyLocal.length===1?'':'s')+' to the online database.')}catch{cloudBar('Upload failed','Check the internet connection and try again.','Try again',()=>loadCloud())}})}
+  else cloudBar('');pushDirty()}
+ catch(e){CLOUD=false;if(e.message==='db_not_set')cloudBar('Online database not connected yet','Members are saved only on this device until the database is set up.');else if(e.status===401){try{sessionStorage.removeItem('pcs_unlocked')}catch{}showLock()}else cloudBar('Could not reach the online database','Showing the copy saved on this device.','Try again',()=>loadCloud())}}
+const byIdIn=(list,id)=>list.find(x=>x.id===id);
+function renderPending(){const n=pending.length;$('signupTab').textContent='New sign-ups'+(n?' ('+n+')':'');
+  $('pendList').innerHTML=CLOUD?(n?pending.map(p=>`<div class="rrow">${p.photo&&/^data:image\//.test(p.photo)?`<img class="avatar" src="${esc(p.photo)}" alt="">`:''}<div class="who"><b>${esc(p.name)}</b> <small>${esc(p.disc||'')}</small><br><small>${esc(p.phone||'')} · ${p.height?esc(p.height)+' cm':'—'} · ${p.weight?esc(p.weight)+' kg':'—'}${p.blood?' · '+esc(p.blood):''} · signed up ${esc(nice((p.registered||'').slice(0,10)))}</small>${p.note?`<br><small>${esc(p.note)}</small>`:''}</div>${p.phone?`<a class="btn sm ghost" href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}">Call</a>`:''}<button class="btn sm" type="button" data-approve="${esc(p.id)}">Approve</button><button class="btn sm quiet" type="button" data-reject="${esc(p.id)}">Reject</button></div>`).join(''):'<p class="empty">No new sign-ups.</p>'):'<p class="empty">Sign-ups appear here once the online database is connected.</p>'}
+$('pendList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.approve){const p=pending.find(x=>x.id===b.dataset.approve);if(!p)return;b.disabled=true;const t=todayStr();
+    const m=norm({id:p.id,name:p.name,phone:p.phone,disc:p.disc,height:p.height,weight:p.weight,blood:p.blood,photo:p.photo||'',note:p.note||'',join:t,fee:feeFor(p.disc)??'',due:addMonths(t),code:nextCode(),created:new Date().toISOString()});
+    try{await api('save',{member:m});members.push(m);pending=pending.filter(x=>x.id!==p.id);persist();refresh();renderPending();$('pendMsg').textContent=`${m.name} approved as ${m.code}. Record their first payment in Fees.`}catch{b.disabled=false;$('pendMsg').textContent='Could not approve. Try again.'}}
+  if(b.dataset.reject){const p=pending.find(x=>x.id===b.dataset.reject);if(!p)return;openModal(`<p>Reject and delete the sign-up from ${esc(p.name)}?</p><div class="cta"><button class="btn" type="button" id="rejYes">Reject</button></div>`);
+    $('rejYes').onclick=async()=>{try{await api('delete',{id:p.id});pending=pending.filter(x=>x.id!==p.id);renderPending();$('pendMsg').textContent='Sign-up from '+p.name+' removed.'}catch{$('pendMsg').textContent='Could not remove it. Try again.'}closeModal()}}
+});
 
 /* ---------- public site ---------- */
 function renderPublic(){
@@ -360,7 +413,7 @@ function renderFees(){
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest('[data-sent],[data-copy],[data-pay],[data-hist],[data-rcpt],[data-freeze]');if(!el)return;
-  if(el.dataset.sent){const m=byId(el.dataset.sent);m.reminders={...m.reminders,[remKey(m)]:todayStr()};try{save()}catch{}}
+  if(el.dataset.sent){const m=byId(el.dataset.sent);m.reminders={...m.reminders,[remKey(m)]:todayStr()};try{save(m)}catch{}}
   if(el.dataset.copy){const m=byId(el.dataset.copy);try{await navigator.clipboard.writeText(reminderText(m));$('feeMsg').textContent='Reminder copied for '+m.name+'.'}catch{$('feeMsg').textContent=reminderText(m)}}
   if(el.dataset.pay)openPay(byId(el.dataset.pay));
   if(el.dataset.hist)openHistory(byId(el.dataset.hist));
@@ -386,7 +439,7 @@ function openPay(m){if(!m)return;const base=m.due&&daysLeft(m)>=0?m.due:todayStr
   <div class="formacts"><button class="btn" type="submit">Save and make receipt</button></div></form>`);
   const info=()=>{$('p_info').textContent='Plan will run until '+nice(addMonths(base,+$('p_months').value))+'.'};info();$('p_months').onchange=info;
   $('payForm').onsubmit=ev=>{ev.preventDefault();const months=+$('p_months').value;const p={no:nextReceipt(),date:$('p_date').value||todayStr(),amount:Number($('p_amt').value)||0,mode:$('p_mode').value,months,from:base,till:addMonths(base,months)};
-    m.payments=[...(m.payments||[]),p];m.due=p.till;m.lastPaid=p.date;try{save();showReceipt(m,p)}catch{$('p_info').textContent='Could not save. This browser may be blocking storage.'}};
+    m.payments=[...(m.payments||[]),p];m.due=p.till;m.lastPaid=p.date;try{save(m);showReceipt(m,p)}catch{$('p_info').textContent='Could not save. This browser may be blocking storage.'}};
 }
 function receiptText(m,p){return `${S.name||'Planet of Combat Sports'} receipt ${p.no}\nMember: ${m.name} (${m.code})\nPaid: ${rupee(p.amount)} by ${p.mode} on ${nice(p.date)}\nPlan valid till: ${nice(p.till)}\nThank you!`}
 function drawReceipt(c,m,p){const x=c.getContext('2d'),W=c.width,H=c.height;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#121212';x.fillRect(0,0,W,140);x.fillStyle='#d7192b';x.fillRect(0,140,W,10);
@@ -404,8 +457,8 @@ function openHistory(m){if(!m)return;const ps=[...(m.payments||[])].reverse();
 
 /* ---------- freeze ---------- */
 function toggleFreeze(m){if(!m)return;
-  if(m.frozen){const days=Math.max(0,between(m.frozen,todayStr()));m.freezes=[...(m.freezes||[]),{from:m.frozen,to:todayStr(),days}];if(m.due)m.due=addDays(m.due,days);m.frozen=null;try{save();$('mMsg').textContent=`${m.name}'s plan is running again. ${days} day${days===1?'':'s'} added, so it now ends ${nice(m.due)}.`}catch{}}
-  else{m.frozen=todayStr();try{save();$('mMsg').textContent=`${m.name}'s plan is paused from today. When you resume it, the paused days are added to the end date.`}catch{}}}
+  if(m.frozen){const days=Math.max(0,between(m.frozen,todayStr()));m.freezes=[...(m.freezes||[]),{from:m.frozen,to:todayStr(),days}];if(m.due)m.due=addDays(m.due,days);m.frozen=null;try{save(m);$('mMsg').textContent=`${m.name}'s plan is running again. ${days} day${days===1?'':'s'} added, so it now ends ${nice(m.due)}.`}catch{}}
+  else{m.frozen=todayStr();try{save(m);$('mMsg').textContent=`${m.name}'s plan is paused from today. When you resume it, the paused days are added to the end date.`}catch{}}}
 
 /* ---------- photos ---------- */
 // Photos are shrunk to 240x288 JPEG (about 15 to 30 KB) so many members fit in browser storage.
@@ -420,7 +473,7 @@ function showPrev(src){$('f_photoPrev').hidden=!src;if(src)$('f_photoPrev').src=
 $('f_photo').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pendingPhoto=await shrinkPhoto(f);showPrev(pendingPhoto)}catch{$('mMsg').textContent='That file could not be read as a photo.'}});
 $('f_photoDel').addEventListener('click',()=>{pendingPhoto='';showPrev('')});
 $('cardPhoto').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const m=byId($('cardSel').value);if(!f)return;if(!m){$('cardMsg').textContent='Add a member first.';return}
-  const old=m.photo;try{m.photo=await shrinkPhoto(f);save();$('cardMsg').textContent='Photo added to '+m.name+"'s card."}catch(err){m.photo=old;$('cardMsg').textContent=err?.message==='storage'?'Browser storage is full. Download a backup and remove old members to make room.':'That file could not be read as a photo.'}});
+  const old=m.photo;try{m.photo=await shrinkPhoto(f);save(m);$('cardMsg').textContent='Photo added to '+m.name+"'s card."}catch(err){m.photo=old;$('cardMsg').textContent=err?.message==='storage'?'Browser storage is full. Download a backup and remove old members to make room.':'That file could not be read as a photo.'}});
 
 /* ---------- members ---------- */
 const F=['name','phone','disc','height','weight','blood','join','fee','due'];
@@ -444,21 +497,21 @@ $('mform').addEventListener('submit',e=>{e.preventDefault();
   const v={};F.forEach(k=>v[k]=$('f_'+k).value.trim());['height','weight','fee'].forEach(k=>v[k]=v[k]===''?'':Number(v[k]));
   if(!v.name){$('mMsg').textContent="Add the member's name first.";return}
   if(pendingPhoto!==undefined)v.photo=pendingPhoto;
-  try{if(editId){Object.assign(byId(editId),v);save();$('mMsg').textContent=v.name+' updated.'}
-    else{const m=norm({...v,id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:nextCode(),created:new Date().toISOString()});members.push(m);save();$('mMsg').textContent=v.name+' added as '+m.code+'.'}
+  try{if(editId){Object.assign(byId(editId),v);save(byId(editId));$('mMsg').textContent=v.name+' updated.'}
+    else{const m=norm({...v,id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:nextCode(),created:new Date().toISOString()});members.push(m);save(m);$('mMsg').textContent=v.name+' added as '+m.code+'.'}
     resetForm()}catch{$('mMsg').textContent='Could not save. Browser storage may be full or blocked. Download a backup and remove old members to make room.'}});
 $('memRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.edit){const m=byId(b.dataset.edit);editId=m.id;fillForm(m);pendingPhoto=undefined;showPrev(m.photo||'');$('formTitle').textContent='Edit '+m.name;$('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;$('f_name').focus()}
   if(b.dataset.card){$('cardSel').value=b.dataset.card;showTab('cards')}
   if(b.dataset.del){const m=byId(b.dataset.del);openModal(`<p>Delete ${esc(m.name)} (${esc(m.code)}), with their payments and attendance? This can't be undone.</p><div class="cta"><button class="btn" type="button" id="delYes">Delete</button></div>`);
-    $('delYes').onclick=()=>{members=members.filter(x=>x.id!==m.id);try{save();$('mMsg').textContent=m.name+' deleted.'}catch{}closeModal()}}
+    $('delYes').onclick=()=>{members=members.filter(x=>x.id!==m.id);try{save();cloudDelete(m.id);$('mMsg').textContent=m.name+' deleted.'}catch{}closeModal()}}
 });
 
 /* ---------- attendance ---------- */
 function findByCode(raw){let s=String(raw||'').trim().toUpperCase().replace(/^PCS:/,'');if(!s)return null;if(/^\d+$/.test(s))s='PCS-'+s.padStart(4,'0');return members.find(m=>String(m.code).toUpperCase()===s)||null}
 function checkIn(raw){const m=findByCode(raw);if(!m){$('ciMsg').textContent='No member with ID '+String(raw).trim()+'.';return false}
   const t=todayStr();if((m.visits||[]).includes(t)){$('ciMsg').textContent=m.name+' is already checked in today.';return true}
-  m.visits=[...(m.visits||[]),t];try{save()}catch{}const st=status(m);
+  m.visits=[...(m.visits||[]),t];try{save(m)}catch{}const st=status(m);
   $('ciMsg').textContent=`${m.name} checked in. ${st.k==='over'||st.k==='soon'?st.t+'.':''}`.trim();$('ciCode').value='';return true}
 $('ciBtn').addEventListener('click',()=>checkIn($('ciCode').value));
 $('ciCode').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkIn($('ciCode').value)}});
@@ -526,11 +579,11 @@ $('driveBtn').addEventListener('click',()=>driveBackup($('bMsg')));
 $('bkNagBtn').addEventListener('click',()=>driveBackup($('feeMsg')));
 $('exportBtn').addEventListener('click',()=>{saveBlob(backupBlob(),backupName());markBackup();$('bMsg').textContent='Backup downloaded with '+members.length+' member'+(members.length===1?'':'s')+'.'});
 $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.members;if(!Array.isArray(list))throw 0;
-  const map=new Map(members.map(m=>[m.id,m]));list.forEach(m=>{if(m&&m.id&&m.name)map.set(String(m.id),norm(m))});members=[...map.values()];save();$('bMsg').textContent='Restored. You now have '+members.length+' members.'}catch{$('bMsg').textContent='That file could not be read as a backup.'}e.target.value=''});
+  const map=new Map(members.map(m=>[m.id,m]));list.forEach(m=>{if(m&&m.id&&m.name)map.set(String(m.id),norm(m))});members=[...map.values()];save();list.forEach(m=>m&&m.id&&markDirty(String(m.id)));$('bMsg').textContent='Restored. You now have '+members.length+' members.'}catch{$('bMsg').textContent='That file could not be read as a backup.'}e.target.value=''});
 
 /* ---------- desk passcode ---------- */
 // The passcode lives in the DESK_PIN environment variable on Vercel and is checked by /api/check-pin.
-const UKEY='pcs_unlocked';
+const UKEY='pcs_unlocked';try{TOKEN=sessionStorage.getItem('pcs_token')}catch{}
 let fails=0,waitUntil=0;
 const unlocked=()=>{try{return sessionStorage.getItem(UKEY)==='1'}catch{return false}};
 function showLock(){const open=unlocked();$('deskBody').hidden=!open;$('lockBox').hidden=open;$('pinMsg').textContent='';if(!open)setTimeout(()=>$('pinIn').focus(),50)}
@@ -540,10 +593,24 @@ $('pinAsk').addEventListener('submit',async e=>{e.preventDefault();const now=Dat
   $('pinGo').disabled=false;
   if(!r){$('pinMsg').textContent="Couldn't check the passcode. Check the internet connection and try again.";return}
   if(r.error==='not_set'){$('pinMsg').textContent="The passcode isn't set up on the server yet.";return}
-  if(r.ok){fails=0;try{sessionStorage.setItem(UKEY,'1')}catch{}showLock();return}
+  if(r.ok){fails=0;TOKEN=r.token||null;try{sessionStorage.setItem(UKEY,'1');if(TOKEN)sessionStorage.setItem('pcs_token',TOKEN)}catch{}showLock();loadCloud();return}
   fails++;if(fails>=5){waitUntil=Date.now()+30000;fails=0;$('pinMsg').textContent='Wrong passcode 5 times. Try again in 30 seconds.'}else $('pinMsg').textContent='Wrong passcode.'});
-$('lockBtn').addEventListener('click',()=>{try{sessionStorage.removeItem(UKEY)}catch{}stopScan();showLock()});
+$('lockBtn').addEventListener('click',()=>{TOKEN=null;CLOUD=false;try{sessionStorage.removeItem(UKEY);sessionStorage.removeItem('pcs_token')}catch{}stopScan();showLock()});
 try{localStorage.removeItem('pcs_pin_v1')}catch{}
+
+/* ---------- public sign-up ---------- */
+$('j_disc').innerHTML=DISC.map(d=>`<option>${esc(d)}</option>`).join('');
+let joinPhoto='';
+$('j_photo').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{joinPhoto=await shrinkPhoto(f);$('j_photoPrev').src=joinPhoto;$('j_photoPrev').hidden=false}catch{$('jMsg').textContent='That file could not be read as a photo.'}});
+$('jform').addEventListener('submit',async e=>{e.preventDefault();const name=$('j_name').value.trim(),phone=$('j_phone').value.trim();
+  if(name.length<2){$('jMsg').textContent='Please add your full name.';$('j_name').focus();return}
+  if(digits(phone).length<10){$('jMsg').textContent='Please add a 10-digit mobile number.';$('j_phone').focus();return}
+  $('jBtn').disabled=true;$('jMsg').textContent='Sending…';
+  const body={name,phone,disc:$('j_disc').value,height:$('j_height').value,weight:$('j_weight').value,blood:$('j_blood').value,note:$('j_note').value.trim(),photo:joinPhoto,website:$('j_site').value};
+  let r=null;try{const res=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});r={status:res.status,...(await res.json().catch(()=>({})))}}catch{}
+  $('jBtn').disabled=false;
+  if(r&&r.ok){$('jform').reset();joinPhoto='';$('j_photoPrev').hidden=true;$('jMsg').textContent='Thank you, '+name+'! The academy will call you soon to confirm your batch.';return}
+  $('jMsg').textContent=r&&r.error==='not_set'?'Online sign-up is not open yet. Please call or WhatsApp us.':r&&r.error==='phone'?'Please check your mobile number.':r&&r.error==='photo'?'That photo could not be sent. Try another one, or send the form without it.':'Something went wrong. Please try again, or call us.'});
 
 /* ---------- tabs + boot ---------- */
 function showTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='cards')drawCard();if(t!=='attend')stopScan()}
@@ -551,7 +618,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 renderPublic();resetForm();members=load();refresh();
 document.fonts?.ready?.then(drawCard);
 function route(){const on=location.hash==='#desk';$('desk').hidden=!on;$('desklink').hidden=!on;if(on){showLock();$('desk').scrollIntoView?.()}else stopScan()}
-addEventListener('hashchange',route);route();
+addEventListener('hashchange',route);route();if(unlocked()&&TOKEN)loadCloud();renderPending();
 }
 </script>
 </body>
