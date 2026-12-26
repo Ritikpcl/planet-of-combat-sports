@@ -1,5 +1,7 @@
 # Planet of Combat Sports
 
+Live at **https://planet-of-combat-sports.vercel.app**
+
 Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visitors see the weekly training schedule, the academy's address with a Google Maps link, and phone numbers to call. The owner's desk tracks members, monthly fees and reminders, and makes member ID cards.
 
 ## Features
@@ -25,11 +27,11 @@ The site is fully static. Member details are stored in the browser's `localStora
 
 ## Editing the academy details and schedule
 
-Everything public lives in [`config.js`](config.js): name, phone numbers, address, opening hours, UPI ID, notices and the weekly schedule. Edit it, push to `main`, and Netlify redeploys. Set `sampleSchedule` to `false` once the timings are the real ones.
+Everything public lives in [`config.js`](config.js): name, phone numbers, address, opening hours, UPI ID, notices and the weekly schedule. Edit it and push to `main`; Vercel redeploys the live site. Set `sampleSchedule` to `false` once the timings are the real ones.
 
 ## Tech
 
-Plain HTML, CSS and JavaScript, no build step. Canvas for ID cards and receipts. QR codes use [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), bundled in `vendor/`. Deployed on Netlify (`netlify.toml` publishes the repo root).
+Plain HTML, CSS and JavaScript, no build step. Canvas for ID cards and receipts. QR codes use [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), bundled in `vendor/`. Hosted on Vercel as a static site from the repo root; every push to `main` updates it.
 
 ## Run locally
 
