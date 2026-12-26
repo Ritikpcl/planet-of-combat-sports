@@ -97,6 +97,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
 .pay .panel h3{font-size:26px}
 #upiQR{width:180px;height:180px;image-rendering:pixelated;background:#fff;border-radius:8px;padding:8px}
 .pill.frozen{color:var(--mute)}
+#upiQR[hidden]{display:none}
 .remind{display:grid;gap:10px;margin-bottom:16px}
 .rrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--warn);border-radius:10px;padding:12px 14px}
 .rrow.over{border-left-color:var(--red2)}
@@ -162,7 +163,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
   <h2>Fees and renewal</h2>
   <div class="pay">
     <div class="panel"><h3>Pay at the Combat Desk</h3><p>Pay your monthly fee in cash or UPI at the front desk. You get a receipt on WhatsApp straight away.</p><p class="note" id="hoursPay"></p></div>
-    <div class="panel" id="upiPanel" hidden><h3>Pay by UPI</h3><p>UPI ID: <b id="upiId"></b></p><canvas id="upiQR" width="180" height="180" aria-label="UPI payment QR code"></canvas><div class="cta"><a class="btn" id="upiLink" href="#fees">Open UPI app</a></div><p class="note">After paying, send the screenshot on WhatsApp so the desk can record it.</p></div>
+    <div class="panel" id="upiPanel" hidden><h3>Pay by UPI</h3><p>UPI ID: <b id="upiId"></b><span id="upiNameWrap" hidden><br>Name shown on payment: <b id="upiName"></b></span></p><img id="upiImg" alt="UPI QR code for paying the academy" hidden style="width:100%;max-width:320px;height:auto;border-radius:12px;display:block"><canvas id="upiQR" width="180" height="180" aria-label="UPI payment QR code"></canvas><div class="cta"><a class="btn" id="upiLink" href="#fees">Open UPI app</a></div><p class="note">After paying, send the screenshot on WhatsApp so the desk can record it.</p></div>
   </div>
 </div></section>
 
@@ -295,7 +296,9 @@ function renderPublic(){
   const t=todayStr();const live=(S.notices||[]).filter(n=>n&&n.text&&(!n.until||n.until>=t)&&(!n.from||n.from<=t));
   $('notices').hidden=!live.length;$('noticeList').innerHTML=live.map(n=>`<li><b>${esc(n.title||'Notice')}</b><span>${esc(n.text)}</span></li>`).join('');
   // UPI
-  if(S.upiId){const link='upi://pay?pa='+encodeURIComponent(S.upiId)+'&pn='+encodeURIComponent(name)+'&cu=INR';$('upiPanel').hidden=false;$('upiId').textContent=S.upiId;$('upiLink').href=link;drawQR($('upiQR'),link,0,0,180)}
+  if(S.upiId){const link='upi://pay?pa='+encodeURIComponent(S.upiId)+'&pn='+encodeURIComponent(S.upiName||name)+'&cu=INR';$('upiPanel').hidden=false;$('upiId').textContent=S.upiId;$('upiLink').href=link;
+    if(S.upiName){$('upiNameWrap').hidden=false;$('upiName').textContent=S.upiName}
+    if(S.upiQrImage){$('upiImg').src=S.upiQrImage;$('upiImg').hidden=false;$('upiQR').hidden=true}else drawQR($('upiQR'),link,0,0,180)}
   renderSchedule();
 }
 function renderSchedule(){

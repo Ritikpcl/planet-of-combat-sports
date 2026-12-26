@@ -2,7 +2,8 @@
 // Edit this file to change them, then push to GitHub and Netlify redeploys.
 // sampleSchedule: set to false once the timings below are the real ones.
 // Days: Monday ... Sunday. Times are 24-hour (HH:MM).
-// upiId: your UPI ID (for example name@okaxis). Leave "" to hide the UPI box.
+// upiId: your UPI ID. Leave "" to hide the UPI box.
+// upiName: the name payers see. upiQrImage: your own QR image file; leave "" to draw one from upiId.
 // notices: holiday or timing alerts shown at the top of the site. Example:
 //   { "title": "Holiday", "text": "Academy closed on 1 Jan for New Year.", "from": "2026-12-28", "until": "2027-01-01" }
 //   "from" and "until" are optional (YYYY-MM-DD); a notice hides itself after "until".
@@ -11,7 +12,9 @@ window.SITE = {
   "phone": "9315639422, 8800637442",
   "address": "In front of Balaji Sweet, 40 Feet Road, Peer Baba Road Chowk, New Delhi, Delhi 110041",
   "hours": "",
-  "upiId": "",
+  "upiId": "9315639422@ptyes",
+  "upiName": "Gourav",
+  "upiQrImage": "upi-qr.jpg",
   "notices": [],
   "sampleSchedule": true,
   "schedule": [
