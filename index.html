@@ -187,6 +187,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
   </div>
   <div id="deskBody" hidden>
   <div class="cta" style="margin-top:0"><button class="btn sm quiet" type="button" id="lockBtn">Lock desk</button></div>
+  <div class="rrow" id="bkNag" hidden><div class="who"><b id="bkNagText">Time for a backup</b><br><small>Your members are saved only on this device.</small></div><button class="btn sm" type="button" id="bkNagBtn">Save backup to Google Drive</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="fees" aria-selected="true">Fees</button>
     <button role="tab" data-t="attend" aria-selected="false">Attendance</button>
@@ -249,7 +250,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
 
   <div data-p="backup" hidden>
     <div class="panel"><h3>Backup your members</h3><p class="note">Download a backup file now and then, and after big changes. If this browser's data is cleared, you can bring everything back from the file, including payments and attendance.</p>
-      <div class="cta"><button class="btn" type="button" id="exportBtn">Download backup</button><label class="btn quiet" for="importFile" style="flex-direction:row">Restore from backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
+      <div class="cta"><button class="btn" type="button" id="driveBtn">Save backup to Google Drive</button><button class="btn quiet" type="button" id="exportBtn">Download backup</button><label class="btn quiet" for="importFile" style="flex-direction:row">Restore from backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
       <p class="msg" id="bMsg"></p></div>
   </div>
   </div>
@@ -287,7 +288,7 @@ const KEY='pcs_members_v1';
 const norm=m=>({payments:[],visits:[],reminders:{},frozen:null,freezes:[],...m});
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.map(norm):[]}catch{return []}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(members));return true}catch{return false}}
-function refresh(){renderFees();renderMembers();renderSelects();renderAttend()}
+function refresh(){renderFees();renderMembers();renderSelects();renderAttend();if(typeof renderNag==='function')renderNag()}
 const byId=id=>members.find(x=>x.id===id);
 function save(){if(!persist())throw new Error('storage');refresh()}
 
@@ -512,7 +513,18 @@ $('dlCard').addEventListener('click',()=>{const m=byId($('cardSel').value);if(!m
   $('card').toBlob(b=>{saveBlob(b,((m.code||'card')+'-'+m.name).replace(/[^\w-]+/g,'_')+'.png');$('cardMsg').textContent='Card downloaded.'},'image/png')});
 
 /* ---------- backup ---------- */
-$('exportBtn').addEventListener('click',()=>{saveBlob(new Blob([JSON.stringify({app:'pcs',version:2,saved:new Date().toISOString(),members},null,2)],{type:'application/json'}),'pcs-members-'+todayStr()+'.json');$('bMsg').textContent='Backup downloaded with '+members.length+' member'+(members.length===1?'':'s')+'.'});
+const BKEY='pcs_last_backup';
+function backupBlob(){return new Blob([JSON.stringify({app:'pcs',version:3,saved:new Date().toISOString(),members},null,2)],{type:'application/json'})}
+const backupName=()=>'pcs-members-'+todayStr()+'.json';
+function markBackup(){try{localStorage.setItem(BKEY,todayStr())}catch{}renderNag()}
+function renderNag(){let last=null;try{last=localStorage.getItem(BKEY)}catch{}const days=last?between(last,todayStr()):null;const show=members.length>0&&(days===null||days>7);
+  $('bkNag').hidden=!show;if(show)$('bkNagText').textContent=last?'Last backup was '+days+' days ago':'No backup yet';}
+async function driveBackup(msgEl){const file=new File([backupBlob()],backupName(),{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Planet of Combat Sports backup'});markBackup();msgEl.textContent='Backup shared. If you picked Drive, it is saved there.'}catch(e){if(e&&e.name==='AbortError')msgEl.textContent='Backup not saved.';else{saveBlob(file,file.name);markBackup();msgEl.textContent='Sharing did not work here, so the backup was downloaded instead. Upload it to Drive from your Downloads.'}}}
+  else{saveBlob(file,file.name);markBackup();msgEl.textContent='This browser cannot share files, so the backup was downloaded. Upload it to Drive from your Downloads.'}}
+$('driveBtn').addEventListener('click',()=>driveBackup($('bMsg')));
+$('bkNagBtn').addEventListener('click',()=>driveBackup($('feeMsg')));
+$('exportBtn').addEventListener('click',()=>{saveBlob(backupBlob(),backupName());markBackup();$('bMsg').textContent='Backup downloaded with '+members.length+' member'+(members.length===1?'':'s')+'.'});
 $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.members;if(!Array.isArray(list))throw 0;
   const map=new Map(members.map(m=>[m.id,m]));list.forEach(m=>{if(m&&m.id&&m.name)map.set(String(m.id),norm(m))});members=[...map.values()];save();$('bMsg').textContent='Restored. You now have '+members.length+' members.'}catch{$('bMsg').textContent='That file could not be read as a backup.'}e.target.value=''});
 

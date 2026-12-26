@@ -19,7 +19,7 @@ Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visit
 - **Plan pause**: pause a member's plan and resume it later; the paused days are added to the end date.
 - **Members**: add, edit, search and delete members with discipline, height, weight, blood group, join date, monthly fee and plan end date. A badge shows only when renewal is close.
 - **ID cards**: the member's photo (taken with the phone camera or picked from the gallery, shrunk to a small JPEG before saving), member ID, height, weight, blood group, validity, the academy's address and numbers, and a check-in QR code. Downloads as PNG.
-- **Backup**: download everything (members, photos, payments, attendance) as a JSON file and restore it on any device.
+- **Backup**: *Save backup to Google Drive* opens the phone's share sheet with the backup file so it can be saved to Drive (browsers that can't share files download it instead); *Download backup* saves it locally. Backups include members, photos, payments and attendance and restore on any device. The desk shows a reminder when the last backup is more than 7 days old.
 
 ## How data is stored
 
