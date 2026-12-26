@@ -104,6 +104,10 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
 .pay .panel h3{font-size:26px}
 #upiQR{width:180px;height:180px;image-rendering:pixelated;background:#fff;border-radius:8px;padding:8px}
 .pill.frozen{color:var(--mute)}
+.photofield{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.prow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#f_photoPrev{width:60px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.avatar{width:36px;height:43px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-inline-end:8px;float:inline-start}
 #upiQR[hidden]{display:none}
 .remind{display:grid;gap:10px;margin-bottom:16px}
 .rrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--warn);border-radius:10px;padding:12px 14px}
@@ -227,6 +231,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
         <label>Joined on<input id="f_join" type="date"></label>
         <label>Monthly fee (₹)<input id="f_fee" type="number" min="0" step="1"></label>
         <label>Plan ends on<input id="f_due" type="date"></label>
+        <div class="photofield"><span class="plabel">Photo</span><div class="prow"><img id="f_photoPrev" alt="Member photo preview" hidden><label class="btn quiet sm" for="f_photo" style="flex-direction:row">Take or choose photo<input id="f_photo" type="file" accept="image/*" hidden></label><button class="btn sm quiet" type="button" id="f_photoDel" hidden>Remove photo</button></div></div>
         <div class="formacts"><button class="btn" type="submit" id="saveBtn">Save member</button><button class="btn quiet" type="button" id="cancelEdit" hidden>Cancel editing</button></div>
       </form>
       <p class="msg" id="mMsg"></p>
@@ -238,7 +243,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
   <div data-p="cards" hidden>
     <div class="cardwrap">
       <canvas id="card" width="1012" height="638" aria-label="Member ID card"></canvas>
-      <div class="panel"><label>Member<select id="cardSel"></select></label><div class="cta"><button class="btn" id="dlCard" type="button">Download card</button></div><p class="note">The QR code on the card checks the member in from the Attendance tab.</p><p class="msg" id="cardMsg"></p></div>
+      <div class="panel"><label>Member<select id="cardSel"></select></label><div class="cta"><label class="btn quiet" for="cardPhoto" style="flex-direction:row">Add or change photo<input id="cardPhoto" type="file" accept="image/*" hidden></label><button class="btn" id="dlCard" type="button">Download card</button></div><p class="note">The QR code on the card checks the member in from the Attendance tab.</p><p class="msg" id="cardMsg"></p></div>
     </div>
   </div>
 
@@ -401,6 +406,21 @@ function toggleFreeze(m){if(!m)return;
   if(m.frozen){const days=Math.max(0,between(m.frozen,todayStr()));m.freezes=[...(m.freezes||[]),{from:m.frozen,to:todayStr(),days}];if(m.due)m.due=addDays(m.due,days);m.frozen=null;try{save();$('mMsg').textContent=`${m.name}'s plan is running again. ${days} day${days===1?'':'s'} added, so it now ends ${nice(m.due)}.`}catch{}}
   else{m.frozen=todayStr();try{save();$('mMsg').textContent=`${m.name}'s plan is paused from today. When you resume it, the paused days are added to the end date.`}catch{}}}
 
+/* ---------- photos ---------- */
+// Photos are shrunk to 240x288 JPEG (about 15 to 30 KB) so many members fit in browser storage.
+function shrinkPhoto(file){return new Promise((ok,bad)=>{if(!file||!/^image\//.test(file.type)){bad(new Error('type'));return}
+  const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const W=240,H=288,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+    const r=Math.max(W/img.naturalWidth,H/img.naturalHeight),w=img.naturalWidth*r,h=img.naturalHeight*r;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.drawImage(img,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',0.8))};
+  img.onerror=()=>{URL.revokeObjectURL(u);bad(new Error('read'))};img.src=u})}
+const PHOTOS=new Map();
+function photoImg(m){if(!m?.photo)return null;let e=PHOTOS.get(m.id);if(!e||e.src!==m.photo){e=new Image();e.onload=()=>drawCard();e.src=m.photo;PHOTOS.set(m.id,e)}return e.complete&&e.naturalWidth?e:null}
+let pendingPhoto;// undefined = unchanged, '' = removed, dataURL = new
+function showPrev(src){$('f_photoPrev').hidden=!src;if(src)$('f_photoPrev').src=src;else $('f_photoPrev').removeAttribute('src');$('f_photoDel').hidden=!src}
+$('f_photo').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pendingPhoto=await shrinkPhoto(f);showPrev(pendingPhoto)}catch{$('mMsg').textContent='That file could not be read as a photo.'}});
+$('f_photoDel').addEventListener('click',()=>{pendingPhoto='';showPrev('')});
+$('cardPhoto').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const m=byId($('cardSel').value);if(!f)return;if(!m){$('cardMsg').textContent='Add a member first.';return}
+  const old=m.photo;try{m.photo=await shrinkPhoto(f);save();$('cardMsg').textContent='Photo added to '+m.name+"'s card."}catch(err){m.photo=old;$('cardMsg').textContent=err?.message==='storage'?'Browser storage is full. Download a backup and remove old members to make room.':'That file could not be read as a photo.'}});
+
 /* ---------- members ---------- */
 const F=['name','phone','disc','height','weight','blood','join','fee','due'];
 function nextCode(){let mx=0;members.forEach(m=>{const n=parseInt(String(m.code||'').replace(/\D/g,''),10);if(n>mx)mx=n});return 'PCS-'+String(mx+1).padStart(4,'0')}
@@ -409,7 +429,7 @@ function renderMembers(){
   const q=$('search').value.trim().toLowerCase();const now=new Date();
   const rows=[...members].sort((a,b)=>String(a.code).localeCompare(String(b.code))).filter(m=>!q||(m.name+' '+m.code+' '+m.disc).toLowerCase().includes(q));
   $('memRows').innerHTML=rows.length?rows.map(m=>{const st=status(m);const badge=st.k==='soon'||st.k==='over'?`<span class="badge ${st.k==='over'?'over':''}">${esc(st.t)}</span>`:st.k==='frozen'?'<span class="badge" style="background:var(--mute)">Paused</span>':'';
-    return `<tr><td>${esc(m.code)}</td><td><b>${esc(m.name)}</b>${badge}${m.phone?`<br><small class="note">${esc(m.phone)}</small>`:''}</td><td>${esc(m.disc)}</td><td>${m.height?esc(m.height)+' cm':'—'} · ${m.weight?esc(m.weight)+' kg':'—'}</td><td>${monthVisits(m,now.getFullYear(),now.getMonth())}</td><td><div class="acts"><button class="btn sm quiet" type="button" data-edit="${esc(m.id)}">Edit</button><button class="btn sm quiet" type="button" data-freeze="${esc(m.id)}">${m.frozen?'Resume plan':'Pause plan'}</button><button class="btn sm quiet" type="button" data-card="${esc(m.id)}">ID card</button><button class="btn sm quiet" type="button" data-del="${esc(m.id)}">Delete</button></div></td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${members.length?'No match':'No members yet'}</td></tr>`;
+    return `<tr><td>${esc(m.code)}</td><td>${m.photo&&/^data:image\//.test(m.photo)?`<img class="avatar" src="${esc(m.photo)}" alt="">`:''}<b>${esc(m.name)}</b>${badge}${m.phone?`<br><small class="note">${esc(m.phone)}</small>`:''}</td><td>${esc(m.disc)}</td><td>${m.height?esc(m.height)+' cm':'—'} · ${m.weight?esc(m.weight)+' kg':'—'}</td><td>${monthVisits(m,now.getFullYear(),now.getMonth())}</td><td><div class="acts"><button class="btn sm quiet" type="button" data-edit="${esc(m.id)}">Edit</button><button class="btn sm quiet" type="button" data-freeze="${esc(m.id)}">${m.frozen?'Resume plan':'Pause plan'}</button><button class="btn sm quiet" type="button" data-card="${esc(m.id)}">ID card</button><button class="btn sm quiet" type="button" data-del="${esc(m.id)}">Delete</button></div></td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${members.length?'No match':'No members yet'}</td></tr>`;
 }
 $('search').addEventListener('input',renderMembers);
 const DISC=[...new Set([...(S.fees||[]).map(f=>f.name),'Boxing','Muay Thai','Wrestling','Fitness'])];
@@ -417,16 +437,17 @@ $('f_disc').innerHTML=DISC.map(d=>`<option>${esc(d)}</option>`).join('');
 const feeFor=d=>(S.fees||[]).find(f=>f.name===d)?.amount;
 $('f_disc').addEventListener('change',()=>{const a=feeFor($('f_disc').value);if(a!=null&&!editId)$('f_fee').value=a});
 function fillForm(m){F.forEach(k=>$('f_'+k).value=m?.[k]??'');if(m&&m.disc&&!DISC.includes(m.disc)){$('f_disc').insertAdjacentHTML('beforeend',`<option>${esc(m.disc)}</option>`);$('f_disc').value=m.disc}if(!m){$('f_disc').value=DISC[0];$('f_fee').value=feeFor(DISC[0])??'';$('f_join').value=todayStr();$('f_due').value=addMonths(todayStr())}}
-function resetForm(){editId=null;fillForm(null);$('formTitle').textContent='Add a member';$('saveBtn').textContent='Save member';$('cancelEdit').hidden=true}
+function resetForm(){editId=null;fillForm(null);pendingPhoto=undefined;showPrev('');$('formTitle').textContent='Add a member';$('saveBtn').textContent='Save member';$('cancelEdit').hidden=true}
 $('cancelEdit').addEventListener('click',resetForm);
 $('mform').addEventListener('submit',e=>{e.preventDefault();
   const v={};F.forEach(k=>v[k]=$('f_'+k).value.trim());['height','weight','fee'].forEach(k=>v[k]=v[k]===''?'':Number(v[k]));
   if(!v.name){$('mMsg').textContent="Add the member's name first.";return}
+  if(pendingPhoto!==undefined)v.photo=pendingPhoto;
   try{if(editId){Object.assign(byId(editId),v);save();$('mMsg').textContent=v.name+' updated.'}
     else{const m=norm({...v,id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:nextCode(),created:new Date().toISOString()});members.push(m);save();$('mMsg').textContent=v.name+' added as '+m.code+'.'}
-    resetForm()}catch{$('mMsg').textContent='Could not save. This browser may be blocking storage.'}});
+    resetForm()}catch{$('mMsg').textContent='Could not save. Browser storage may be full or blocked. Download a backup and remove old members to make room.'}});
 $('memRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.edit){const m=byId(b.dataset.edit);editId=m.id;fillForm(m);$('formTitle').textContent='Edit '+m.name;$('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;$('f_name').focus()}
+  if(b.dataset.edit){const m=byId(b.dataset.edit);editId=m.id;fillForm(m);pendingPhoto=undefined;showPrev(m.photo||'');$('formTitle').textContent='Edit '+m.name;$('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;$('f_name').focus()}
   if(b.dataset.card){$('cardSel').value=b.dataset.card;showTab('cards')}
   if(b.dataset.del){const m=byId(b.dataset.del);openModal(`<p>Delete ${esc(m.name)} (${esc(m.code)}), with their payments and attendance? This can't be undone.</p><div class="cta"><button class="btn" type="button" id="delYes">Delete</button></div>`);
     $('delYes').onclick=()=>{members=members.filter(x=>x.id!==m.id);try{save();$('mMsg').textContent=m.name+' deleted.'}catch{}closeModal()}}
@@ -475,8 +496,9 @@ function drawCard(){
   if(LOGO.complete&&LOGO.naturalWidth){const lh=150,lw=lh*LOGO.naturalWidth/LOGO.naturalHeight;x.drawImage(LOGO,24,10,lw,lh)}else{x.fillStyle='#d7192b';x.beginPath();x.arc(95,85,42,0,7);x.fill()}
   x.fillStyle='#fff';x.textBaseline='middle';const nm=(S.name||'Planet of Combat Sports').toUpperCase();fit(x,nm,W-260,54,'# px Anton, Impact, sans-serif');x.fillText(nm,230,72);
   x.font='600 26px Inter, sans-serif';x.fillStyle='#ff8a95';x.fillText('MEMBER ID CARD',232,128);
-  x.fillStyle='#efeae6';x.beginPath();x.roundRect?x.roundRect(48,220,200,240,18):x.rect(48,220,200,240);x.fill();x.fillStyle='#b9b0aa';x.beginPath();x.arc(148,310,50,0,7);x.fill();x.beginPath();x.ellipse(148,430,78,56,0,Math.PI,0);x.fill();
-  x.font='500 18px Inter, sans-serif';x.fillStyle='#8a817b';x.textAlign='center';x.fillText('Paste photo',148,480);x.textAlign='left';
+  const ph=photoImg(m);x.save();x.beginPath();x.roundRect?x.roundRect(48,220,200,240,18):x.rect(48,220,200,240);x.fillStyle='#efeae6';x.fill();x.clip();
+  if(ph){x.drawImage(ph,48,220,200,240)}else{x.fillStyle='#b9b0aa';x.beginPath();x.arc(148,310,50,0,7);x.fill();x.beginPath();x.ellipse(148,430,78,56,0,Math.PI,0);x.fill()}
+  x.restore();if(!ph){x.font='500 18px Inter, sans-serif';x.fillStyle='#8a817b';x.textAlign='center';x.fillText('No photo yet',148,480);x.textAlign='left'}
   x.fillStyle='#121212';fit(x,m.name,W-520,56,'# px Anton, Impact, sans-serif');x.fillText(m.name,280,236);
   x.font='800 30px Inter, sans-serif';x.fillStyle='#d7192b';x.fillText(m.code||'',280,288);
   const cells=[['Discipline',m.disc||'—'],['Height',m.height?m.height+' cm':'—'],['Weight',m.weight?m.weight+' kg':'—'],['Blood group',m.blood||'—'],['Member since',m.join?nice(m.join):'—'],['Valid till',m.due?nice(m.due):'—']];

@@ -18,8 +18,8 @@ Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visit
 - **Attendance**: check members in by ID or by scanning the QR code on their ID card (camera scanning works where the browser supports it, such as Chrome on Android); today's check-ins; a monthly visit calendar with visit count and streak.
 - **Plan pause**: pause a member's plan and resume it later; the paused days are added to the end date.
 - **Members**: add, edit, search and delete members with discipline, height, weight, blood group, join date, monthly fee and plan end date. A badge shows only when renewal is close.
-- **ID cards**: member ID, height, weight, blood group, validity, the academy's address and numbers, and a check-in QR code. Downloads as PNG.
-- **Backup**: download everything (members, payments, attendance) as a JSON file and restore it on any device.
+- **ID cards**: the member's photo (taken with the phone camera or picked from the gallery, shrunk to a small JPEG before saving), member ID, height, weight, blood group, validity, the academy's address and numbers, and a check-in QR code. Downloads as PNG.
+- **Backup**: download everything (members, photos, payments, attendance) as a JSON file and restore it on any device.
 
 ## How data is stored
 
