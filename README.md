@@ -9,7 +9,7 @@ Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visit
 **For visitors**
 - **Weekly schedule** with today's classes at the top of the page.
 - **Notice board** for holidays, festival timings and maintenance. Notices hide themselves after their end date.
-- **Fees and renewal**: "Pay at the Combat Desk", plus a UPI box with a QR code and an "Open UPI app" button once a UPI ID is set.
+- **Fees and renewal**: monthly fee for each discipline (Pencak Silat, Kickboxing, MMA), "Pay at the Combat Desk", plus a UPI box with a QR code and an "Open UPI app" button once a UPI ID is set.
 - **Location and contact**: address, Google Maps link, tap-to-call numbers and an "Ask a question on WhatsApp" button.
 
 **Owner's desk** (open `/#desk`)
@@ -27,7 +27,7 @@ The site is fully static. Member details are stored in the browser's `localStora
 
 ## Editing the academy details and schedule
 
-Everything public lives in [`config.js`](config.js): name, phone numbers, address, opening hours, UPI ID, notices and the weekly schedule. Edit it and push to `main`; Vercel redeploys the live site. Set `sampleSchedule` to `false` once the timings are the real ones.
+Everything public lives in [`config.js`](config.js): name, phone numbers, address, opening hours, fees, UPI ID, notices and the weekly schedule. Edit it and push to `main`; Vercel redeploys the live site. Set `sampleSchedule` to `false` once the timings are the real ones.
 
 ## Tech
 
