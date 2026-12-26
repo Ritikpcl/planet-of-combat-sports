@@ -4,13 +4,20 @@ Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visit
 
 ## Features
 
-- **Weekly schedule** with today's classes highlighted at the top of the page.
-- **Location and contact**: address, Google Maps link, tap-to-call numbers.
-- **Owner's desk** (open `/#desk`):
-  - **Fees**: overdue, due this week and paid-up counts; *Mark paid* moves the due date on by a month; *WhatsApp reminder* opens a ready-written message for the owner to send.
-  - **Members**: add, edit, search and delete members with discipline, height, weight, blood group, join date, monthly fee and next due date. Member IDs are given automatically (PCS-0001, PCS-0002, ...).
-  - **ID cards**: a printable card with the member's ID, height, weight, blood group and the academy's address and numbers, downloadable as PNG.
-  - **Backup**: download all members as a JSON file and restore them on any device.
+**For visitors**
+- **Weekly schedule** with today's classes at the top of the page.
+- **Notice board** for holidays, festival timings and maintenance. Notices hide themselves after their end date.
+- **Fees and renewal**: "Pay at the Combat Desk", plus a UPI box with a QR code and an "Open UPI app" button once a UPI ID is set.
+- **Location and contact**: address, Google Maps link, tap-to-call numbers and an "Ask a question on WhatsApp" button.
+
+**Owner's desk** (open `/#desk`)
+- **Fees**: expired, ending-in-7-days and active counts, money collected this month, and a daily list of members whose plan ends in 7, 3 or 1 days (or has ended) with a one-tap WhatsApp reminder that is marked as sent.
+- **Payments and receipts**: record a payment for 1, 3, 6 or 12 months; the plan end date moves on automatically; a numbered receipt (R-0001, ...) downloads as PNG or goes to the member on WhatsApp. Full payment history per member.
+- **Attendance**: check members in by ID or by scanning the QR code on their ID card (camera scanning works where the browser supports it, such as Chrome on Android); today's check-ins; a monthly visit calendar with visit count and streak.
+- **Plan pause**: pause a member's plan and resume it later; the paused days are added to the end date.
+- **Members**: add, edit, search and delete members with discipline, height, weight, blood group, join date, monthly fee and plan end date. A badge shows only when renewal is close.
+- **ID cards**: member ID, height, weight, blood group, validity, the academy's address and numbers, and a check-in QR code. Downloads as PNG.
+- **Backup**: download everything (members, payments, attendance) as a JSON file and restore it on any device.
 
 ## How data is stored
 
@@ -18,12 +25,16 @@ The site is fully static. Member details are stored in the browser's `localStora
 
 ## Editing the academy details and schedule
 
-Everything public lives in [`config.js`](config.js): name, phone numbers, address, opening hours and the weekly schedule. Edit it, push to `main`, and Netlify redeploys. Set `sampleSchedule` to `false` once the timings are the real ones.
+Everything public lives in [`config.js`](config.js): name, phone numbers, address, opening hours, UPI ID, notices and the weekly schedule. Edit it, push to `main`, and Netlify redeploys. Set `sampleSchedule` to `false` once the timings are the real ones.
 
 ## Tech
 
-Plain HTML, CSS and JavaScript, no build step. Canvas for the ID cards. Deployed on Netlify (`netlify.toml` publishes the repo root).
+Plain HTML, CSS and JavaScript, no build step. Canvas for ID cards and receipts. QR codes use [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT), bundled in `vendor/`. Deployed on Netlify (`netlify.toml` publishes the repo root).
 
 ## Run locally
 
 Open `index.html` in a browser, or run `npx serve .` and visit the printed address.
+
+## What would need a backend
+
+These need member accounts and data shared across devices, so they are not in this static version: members logging in to see their own plan, history and receipts; reminders sent automatically (push, SMS or WhatsApp Business API); online payments with a "Renew plan" button (a gateway such as Razorpay); members sending pause requests or queries from the app; class booking with waitlist and reschedule.
