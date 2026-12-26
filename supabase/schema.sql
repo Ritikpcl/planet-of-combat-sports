@@ -11,3 +11,6 @@ create table if not exists public.members (
 -- Row level security on with no policies: the public (anon) key can read or write nothing.
 -- Only the site's server functions, using the secret key from Vercel, can reach this table.
 alter table public.members enable row level security;
+
+-- Make the API see the new table right away.
+notify pgrst, 'reload schema';
