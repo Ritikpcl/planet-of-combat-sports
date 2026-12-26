@@ -12,5 +12,8 @@ create table if not exists public.members (
 -- Only the site's server functions, using the secret key from Vercel, can reach this table.
 alter table public.members enable row level security;
 
+-- Let the site's server functions (secret key) use the table. Newer Supabase projects need this grant.
+grant select, insert, update, delete on public.members to service_role;
+
 -- Make the API see the new table right away.
 notify pgrst, 'reload schema';
