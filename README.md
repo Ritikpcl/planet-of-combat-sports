@@ -4,11 +4,22 @@ Live at **https://planet-of-combat-sports.vercel.app**
 
 Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visitors see the weekly training schedule, the academy's address with a Google Maps link, and phone numbers to call. The owner's desk tracks members, monthly fees and reminders, and makes member ID cards.
 
+## The look
+
+The public site stands in a 3D gym with a fighter who moves. Scrolling moves the camera, dragging turns it, and picking a class or a fee changes his gear and moves. All of it is in `gym/`:
+
+- `scene.js`: the room, the fighter, his moves and the camera. `ui.js`: starts it and ties it to scroll, drag, classes, fees and the join form. `style.css`: the public pages.
+- The rest are the packed models, textures and the three.js library, about 3 MB for a phone. A still picture shows first, and stays when 3D can't run. Visitors who ask for less motion get a scene that doesn't move by itself.
+- Everything on the page, the join form included, works without the 3D.
+- The owner's desk has its own styles inside `index.html` and doesn't load the 3D.
+
+Credits: body, skin, eyes and lashes from MakeHuman (CC0), three.js and meshoptimizer (MIT), Saira and Manrope (SIL Open Font License). The gym, gloves, shorts, moves and lettering were made for this site.
+
 ## Features
 
 **For visitors**
 - **Join form**: name, mobile, discipline, height, weight, blood group, a note and an optional photo. Sign-ups go to the owner's desk for approval.
-- **Weekly schedule** with today's classes at the top of the page.
+- **Weekly schedule**, one day at a time, with today's classes at the top of the page.
 - **Notice board** for holidays, festival timings and maintenance. Notices hide themselves after their end date.
 - **Fees and renewal**: monthly fee for each discipline (Pencak Silat, Kickboxing, MMA), "Pay at the Combat Desk", plus a UPI box with a QR code and an "Open UPI app" button once a UPI ID is set.
 - **Location and contact**: address, Google Maps link, tap-to-call numbers and an "Ask a question on WhatsApp" button.
