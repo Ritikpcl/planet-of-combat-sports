@@ -13,7 +13,7 @@ The public site stands in a 3D gym with a fighter who moves. Scrolling moves the
 - Everything on the page, the join form included, works without the 3D.
 - The owner's desk has its own styles inside `index.html` and doesn't load the 3D.
 
-Credits: body, skin, eyes and lashes from MakeHuman (CC0), three.js and meshoptimizer (MIT), Saira and Manrope (SIL Open Font License). The gym, gloves, shorts, moves and lettering were made for this site.
+Credits: body and skin from MakeHuman (CC0), the head from the Microsoft Rocketbox avatar library (MIT, notice in `gym/lib/ROCKETBOX-LICENSE.txt`), three.js and meshoptimizer (MIT), Saira and Manrope (SIL Open Font License). The gym, gloves, shorts, moves and lettering were made for this site.
 
 ## Features
 

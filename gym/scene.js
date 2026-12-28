@@ -9,6 +9,15 @@ const ENV = .62, RED = new THREE.Color('#c20f18');
 
 export async function createScene({ canvas, load, high = true, still = false, onProgress = () => {} }) {
   await MeshoptDecoder.ready;
+  // a big soft lamp: shadows are sharp where things touch and spread with distance
+  if (!THREE.ShaderChunk.shadowmap_pars_fragment.includes('softLamp')) THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('float getShadow(', `
+    float softLamp( sampler2D map, vec2 size, float bias, vec4 c ){ c.xyz /= c.w; c.z += bias; if( c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1. ) return 1.;
+      float a = 6.2832 * fract( 52.9829 * fract( dot( gl_FragCoord.xy, vec2( .06711, .00584 ) ) ) ), n = 0., sum = 0., N = float( TAPS ), zr = 1. / ( 8. - c.z * 7. );
+      for( int i = 0; i < 14; i++ ){ float k = ( float( i ) + .5 ) / 14., t = float( i ) * 2.39996; float d = unpackRGBAToDepth( texture2D( map, c.xy + vec2( cos( t ), sin( t ) ) * sqrt( k ) * .014 ) ); if( d < c.z - .0012 ){ sum += 1. / ( 8. - d * 7. ); n += 1.; } }
+      float w = n < .5 ? .005 : clamp( ( zr * n - sum ) / sum * .12, .0045, .015 ), l = 0.;
+      for( int i = 0; i < TAPS; i++ ){ float k = ( float( i ) + .5 ) / N, t = a + float( i ) * 2.39996; l += step( c.z - w * .3, unpackRGBAToDepth( texture2D( map, c.xy + vec2( cos( t ), sin( t ) ) * sqrt( k ) * w ) ) ); }
+      return l / N; }
+    float getShadowOld(`.replace(/TAPS/g, high ? 22 : 12)) .replace(/#endif\s*$/, `float getShadow( sampler2D map, vec2 size, float intensity, float bias, float radius, vec4 c ){ return mix( 1., softLamp( map, size, bias, c ), intensity ); }\n#endif`);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .92;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -33,9 +42,9 @@ export async function createScene({ canvas, load, high = true, still = false, on
     }
     return out;
   }
-  const [gym, core, rig, movesBuf, envBuf, roomT, bagT, floorT, glowT, logoT, skinC, skinN, skinR, lashT, eyeT, grain, words] = await Promise.all([
+  const [gym, core, rig, movesBuf, envBuf, roomT, bagT, floorT, glowT, logoT, skinC, skinN, skinR, headC, headN, headR, grain, words] = await Promise.all([
     meshes('gym'), meshes('fighter'), load.json('rig.json'), load.bytes('moves.bin'), load.bytes('env.bin'), tex('room.webp'), tex('bags.webp'), tex('floor.webp'), tex('glow.webp'), tex('logo.jpg'),
-    tex(high ? 'skin_c.webp' : 'skin_c_s.webp'), tex(high ? 'skin_n.webp' : 'skin_n_s.webp', false), tex(high ? 'skin_r.webp' : 'skin_r_s.webp', false), tex('lash.webp'), tex('eye.webp'), tex('grain.webp', false, true), meshes('words')]);
+    tex(high ? 'skin_c.webp' : 'skin_c_s.webp'), tex(high ? 'skin_n.webp' : 'skin_n_s.webp', false), tex(high ? 'skin_r.webp' : 'skin_r_s.webp', false), tex(high ? 'head_c.webp' : 'head_c_s.webp'), tex(high ? 'head_n.webp' : 'head_n_s.webp', false), tex(high ? 'head_r.webp' : 'head_r_s.webp', false), tex('grain.webp', false, true), meshes('words')]);
   onProgress(.9);
 
   // ---- light from a picture of this same room
@@ -47,15 +56,34 @@ export async function createScene({ canvas, load, high = true, still = false, on
   // ---- the room: its light was worked out ahead of time
   const baked = (t, k = 1) => new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(k, k, k) });
   const LIT = 2.5, FLOOR = 4.4, wall = new THREE.Mesh(gym.room.g, baked(roomT, LIT)); scene.add(wall);
+  // concrete up close: grain, pores and panel joints are drawn at screen sharpness, over the soft baked light
+  wall.material.onBeforeCompile = s => { s.uniforms.grain = { value: grain }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vP; uniform sampler2D grain;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 n = abs( normalize( cross( dFdx( vP ), dFdy( vP ) ) ) ); vec2 p = n.x > .7 ? vP.zy : n.y > .7 ? vP.xz : vP.xy; vec3 c = diffuseColor.rgb; float grey = 1. - smoothstep( .15, .4, ( max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) ) ) / ( max( c.r, max( c.g, c.b ) ) + .004 ) );
+        float a = texture2D( grain, p * .21 ).b, b = texture2D( grain, p * .83 + .37 ).b, d = texture2D( grain, p * 3.1 ).b, hole = smoothstep( .80, .90, texture2D( grain, p * 1.35 + .61 ).b * .6 + texture2D( grain, p * 5.3 ).b * .4 );
+        float k = ( .72 + .56 * a ) * ( .80 + .40 * b ) * ( .86 + .28 * d ) * ( 1. - .45 * hole ); diffuseColor.rgb *= mix( 1. , k, .25 + .75 * grey ); }`); };
   const ledMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 9, 9.4), fog: false }); 
   { const p = gym.led.g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const red = Math.abs(p.getX(i)) > 7; const k = p.getY(i) < 3.7 && !red ? .055 : 1; c[i * 3] = k; c[i * 3 + 1] = red ? .03 : k; c[i * 3 + 2] = red ? .03 : k; } gym.led.g.setAttribute('color', new THREE.BufferAttribute(c, 3)); ledMat.vertexColors = true; }
   const led = new THREE.Mesh(gym.led.g, ledMat); scene.add(led);
   scene.add(new THREE.Mesh(gym.wire.g, new THREE.MeshBasicMaterial({ color: new THREE.Color(.075, .076, .08), side: THREE.DoubleSide })));
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.2), new THREE.MeshBasicMaterial({ map: glowT, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .8, fog: false })); glow.rotation.x = Math.PI / 2; glow.position.set(0, 3.93, 0); scene.add(glow);
   // the academy's logo, a board on the back wall: beside the fighter in the first view, over him in the later ones
+  let playScreen, screenTick, screenPause;
   const sign = new THREE.Group(), SIGN = { x: 0, y: 2.98, s: 1 }, signHome = { ...SIGN }, SIGN_OUT = { x: -2.2, y: 2.98, s: 1 }, SIGN_LOW = { x: 0, y: 1.45, s: .9 }; {
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.556), new THREE.MeshBasicMaterial({ map: logoT, color: new THREE.Color(1.5, 1.5, 1.5), fog: false })), frame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.636, .09), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: .45, metalness: .4 }));
-    logo.position.z = .001; frame.position.z = -.046; sign.add(frame, logo); sign.position.z = -6.05; scene.add(sign); }
+    logo.position.z = .001; frame.position.z = -.046; sign.add(frame, logo); sign.position.z = -6.05; scene.add(sign);
+    // the board is a screen too: it can play a short film between showings of the logo
+    let film = null, pic = null, st = 'logo', t = 0, hold = 5; const c0 = 1.5;
+    const back = () => { st = 'in'; t = 0; if (pic) pic.visible = false; logo.visible = true; };
+    playScreen = v => { film = v; const T = new THREE.VideoTexture(v); T.colorSpace = THREE.SRGBColorSpace; pic = new THREE.Mesh(logo.geometry, new THREE.MeshBasicMaterial({ map: T, toneMapped: false, fog: false, color: new THREE.Color(.92, .92, .92) })); pic.position.z = .002; pic.visible = false; sign.add(pic); v.addEventListener('ended', back); v.addEventListener('error', () => { back(); film = null; }); };
+    screenTick = dt => { if (!film && st === 'logo') return; t += dt;
+      if (st === 'logo' && t > hold && film.readyState > 2) { st = 'out'; t = 0; }
+      else if (st === 'out') { logo.material.color.setScalar(c0 * Math.max(0, 1 - t / .35)); if (t > .4) { st = 'wait'; film.currentTime = 0; film.play().then(() => { st = 'film'; t = 0; logo.visible = false; pic.visible = true; }).catch(() => { back(); film = null; }); } }
+      else if (st === 'film') { if (film.paused && !film.ended) film.play().catch(back); if (t > 60) back(); }
+      else if (st === 'in') { logo.material.color.setScalar(c0 * Math.min(1, t / .4)); if (t > .4) { st = 'logo'; t = 0; hold = 6; } } };
+    screenPause = () => { if (st === 'film') film.pause(); }; }
   // heavy bags hang and sway a little
   const time = { value: 0 }, BAGS = [[-3, -2.9], [-1.45, -4], [1.5, -4], [3.15, -3.1], [4.7, -1.7], [-4.2, 0]];
   { const g = gym.bags.g, p = g.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { let b = 0, bd = 9; BAGS.forEach(([x, z], k) => { const d = Math.hypot(p.getX(i) - x, p.getZ(i) - z); if (d < bd) { bd = d; b = k; } }); a.set([BAGS[b][0], BAGS[b][1], b], i * 3); } g.setAttribute('pivot', new THREE.BufferAttribute(a, 3));
@@ -97,19 +125,28 @@ export async function createScene({ canvas, load, high = true, still = false, on
   const depthM = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depthM.onBeforeCompile = s => { s.uniforms.uQ = uQ; s.uniforms.uD = uD; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + SKIN).replace('#include <begin_vertex>', 'bend(); vec3 transformed = place( position );'); };
   const HEADF = 'varying vec3 vRest; varying vec4 vTone; uniform sampler2D grain;\nvec3 tri( vec3 p, vec3 n ){ vec3 w = pow( abs( n ), vec3( 4. ) ); w /= w.x + w.y + w.z; return texture2D( grain, p.zy ).rgb * w.x + texture2D( grain, p.xz ).rgb * w.y + texture2D( grain, p.xy ).rgb * w.z; }\nvec3 bumpBy( vec3 N, float h, float k ){ vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), a = cross( sy, N ), b = cross( N, sx ); float det = dot( sx, a ); vec3 g = sign( det ) * ( dFdx( h ) * a + dFdy( h ) * b ); return normalize( abs( det ) * N - k * g ); }';
   const cloth = (kind, o) => { const m = new THREE.MeshPhysicalMaterial(o); m.onBeforeCompile = s => { patchV(s); s.uniforms.grain = { value: grain }; let col = '', nor = '', rough = '';
-      if (kind === 'leather') { col = `float w = smoothstep( .75, .76, vTone.x ), k = smoothstep( .25, .26, vTone.x ) - w; diffuseColor.rgb = vec3( ${RED.r.toFixed(4)}, ${RED.g.toFixed(4)}, ${RED.b.toFixed(4)} ) * ( 1. - w - k ) + vec3( .014 ) * k + vec3( .62, .61, .59 ) * w; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${RED.r.toFixed(4)}, ${RED.g.toFixed(4)}, ${RED.b.toFixed(4)} ), smoothstep( .4, .6, vTone.y ) );`; nor = 'float gh = tri( vRest * 11., normalize( vRest * 0. + normal ) ).r; normal = bumpBy( normal, gh, .0006 );'; rough = 'roughnessFactor *= .82 + .5 * tri( vRest * 3., normalize( vNormal ) ).b;'; }
-      if (kind === 'cloth') { col = `float t = vTone.x; float r = max( 1. - smoothstep( .118, .121, t ), smoothstep( .955, .958, t ) ); r = max( r, smoothstep( .48, .52, vTone.y ) * step( .12, t ) ); float ln = smoothstep( .118, .121, t ) * ( 1. - smoothstep( .130, .133, t ) ); diffuseColor.rgb = mix( mix( vec3( .013, .013, .015 ), vec3( ${RED.r.toFixed(4)}, ${RED.g.toFixed(4)}, ${RED.b.toFixed(4)} ) * .9, r ), vec3( .6 ), ln );`; nor = 'float gh = tri( vRest * 26., normal ).g; normal = bumpBy( normal, gh, .0008 );'; }
+      if (kind === 'leather') { col = `float w = smoothstep( .75, .76, vTone.x ), k = smoothstep( .25, .26, vTone.x ) - w; diffuseColor.rgb = vec3( ${RED.r.toFixed(4)}, ${RED.g.toFixed(4)}, ${RED.b.toFixed(4)} ) * ( 1. - w - k ) + vec3( .014 ) * k + vec3( .62, .61, .59 ) * w; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( ${RED.r.toFixed(4)}, ${RED.g.toFixed(4)}, ${RED.b.toFixed(4)} ), smoothstep( .4, .6, vTone.y ) );`; nor = 'float gh = tri( vRest * 11., normalize( vRest * 0. + normal ) ).r; normal = bumpBy( normal, gh, .00028 );'; rough = 'roughnessFactor *= .82 + .5 * tri( vRest * 3., normalize( vNormal ) ).b;'; }
+      if (kind === 'cloth') { col = `float t = vTone.x; float r = max( 1. - smoothstep( .118, .121, t ), smoothstep( .955, .958, t ) ); r = max( r, smoothstep( .48, .52, vTone.y ) * step( .12, t ) ); float ln = smoothstep( .118, .121, t ) * ( 1. - smoothstep( .130, .133, t ) ); diffuseColor.rgb = mix( mix( vec3( .013, .013, .015 ), vec3( ${RED.r.toFixed(4)}, ${RED.g.toFixed(4)}, ${RED.b.toFixed(4)} ) * .9, r ), vec3( .6 ), ln );`; col += ' vec3 wv = tri( vRest * 22., normalize( cross( dFdx( vRest ), dFdy( vRest ) ) ) ); diffuseColor.rgb *= .72 + .56 * wv.g;'; }
       if (kind === 'wrap') nor = 'float gh = tri( vRest * 30., normal ).g; normal = bumpBy( normal, gh, .001 );';
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEADF).replace('#include <map_fragment>', col).replace('#include <normal_fragment_maps>', nor).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + rough); }; m.customProgramCacheKey = () => kind; return m; };
-  const skinM = (() => { const m = new THREE.MeshPhysicalMaterial({ map: skinC, normalMap: skinN, roughnessMap: skinR, roughness: 1, normalScale: new THREE.Vector2(1.15, 1.15), specularIntensity: .72,  });
-    m.onBeforeCompile = s => { patchV(s); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying vec4 vTone;')
-      // light spreads a little under the skin, so edges of shadow turn warm
-      .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color; { float w = dot( geometryNormal, directLight.direction ); reflectedLight.directDiffuse += directLight.color * material.diffuseColor * vec3( .22, .075, .042 ) * .318 * smoothstep( -.42, .12, w ) * ( 1. - smoothstep( .08, .6, w ) ); }')); }; m.customProgramCacheKey = () => 'skin'; return m; })();
-  const flat = (t, o = {}) => { const m = new THREE.MeshStandardMaterial({ map: t, roughness: .7, ...o }); m.onBeforeCompile = patchV; m.customProgramCacheKey = () => 'flat'; return m; };
-  const mats = { skin: skinM, leather: cloth('leather', { roughness: .40, clearcoat: .5, clearcoatRoughness: .26 }), cloth: cloth('cloth', { roughness: .62, specularIntensity: .55, side: THREE.DoubleSide }), wrap: cloth('wrap', { color: 0xb9b4aa, roughness: .9 }), lash: flat(lashT, { transparent: true, depthWrite: false, side: THREE.DoubleSide }), eye: flat(eyeT, { roughness: .08, envMapIntensity: .8 }) };
+  // light spreads a little under the skin, so edges of shadow turn warm
+  const UNDER = THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color; { float w = dot( geometryNormal, directLight.direction ); reflectedLight.directDiffuse += directLight.color * material.diffuseColor * vec3( .22, .075, .042 ) * .318 * smoothstep( -.42, .12, w ) * ( 1. - smoothstep( .08, .6, w ) ); }');
+  const skin = (kind, o) => { const m = new THREE.MeshPhysicalMaterial({ roughness: 1, ...o }), head = kind === 'head';
+    m.onBeforeCompile = s => { patchV(s); s.uniforms.grain = { value: grain }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEADF).replace('#include <lights_physical_pars_fragment>', UNDER);
+      s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        vec3 rn = normalize( cross( dFdx( vRest ), dFdy( vRest ) ) ), big = tri( vRest * 2.3, rn ), mid = tri( vRest * 7.5, rn ), pore = tri( vRest * 19., rn ); float bodyK = ${head ? '0.' : '1.'};
+        float red = ( big.b - .5 ) * .7 + ( mid.b - .5 ) * .8; diffuseColor.rgb *= mix( vec3( 1. ), vec3( 1. + red * .20, 1. - red * .22, 1. - red * .26 ) * ( .92 + .16 * mid.b ) * ( .91 + .13 * pore.r ), bodyK );`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix( roughnessFactor, clamp( roughnessFactor * 1.08 + ( .6 - pore.r ) * .22 + ( mid.b - .5 ) * .26, .30, .8 ), bodyK );`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = bumpBy( normal, pore.r, ${head ? '.00018' : '.00042'} );`);
+      if (head) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a = vTone.x;'); }; m.customProgramCacheKey = () => kind; return m; };
+  const skinM = skin('skin', { map: skinC, normalMap: skinN, roughnessMap: skinR, normalScale: new THREE.Vector2(.95, .95), specularIntensity: .62 });
+  const headM = skin('head', { map: headC, normalMap: headN, roughnessMap: headR, normalScale: new THREE.Vector2(1, 1), specularIntensity: .6, transparent: true });
+  const mats = { skin: skinM, leather: cloth('leather', { roughness: .40, clearcoat: .5, clearcoatRoughness: .26 }), cloth: cloth('cloth', { roughness: .88, specularIntensity: .3, sheen: .5, sheenRoughness: .5, sheenColor: new THREE.Color(.10, .10, .11), side: THREE.DoubleSide }), wrap: cloth('wrap', { color: 0xb9b4aa, roughness: .9 }), head: headM };
   const man = new THREE.Group(); man.position.y = -rig.floor; scene.add(man);
-  const bits = {}, addParts = P => { for (const [k, o] of Object.entries(P)) { const n = o.g.attributes.position.count; if (!o.g.attributes.tone) o.g.setAttribute('tone', new THREE.BufferAttribute(new Uint8Array(n * 4), 4, true)); const m = new THREE.Mesh(o.g, mats[o.mat]); m.frustumCulled = false; m.castShadow = o.mat !== 'brow' && o.mat !== 'lash'; m.receiveShadow = true; m.customDepthMaterial = depthM; m.renderOrder = o.mat === 'brow' || o.mat === 'lash' ? 2 : 0; man.add(m); bits[k] = m; } };
-  delete core.brow; addParts(core);
+  const bits = {}, addParts = P => { for (const [k, o] of Object.entries(P)) { const n = o.g.attributes.position.count; if (!o.g.attributes.tone) o.g.setAttribute('tone', new THREE.BufferAttribute(new Uint8Array(n * 4), 4, true)); const m = new THREE.Mesh(o.g, mats[o.mat]); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.customDepthMaterial = depthM; m.renderOrder = o.mat === 'head' ? 1 : 0; man.add(m); bits[k] = m; } };
+  addParts(core);
   const KITS = { box: ['glove'], mma: ['fist', 'mma'], silat: ['open', 'wrap'] }; let kit = 'box', extras = null;
   const showKit = () => { for (const [k, l] of Object.entries(KITS)) for (const n of l) for (const s of 'LR') if (bits[n + s]) bits[n + s].visible = k === kit; };
   const more = () => extras ||= meshes('extras').then(P => { addParts(P); showKit(); });
@@ -192,7 +229,7 @@ export async function createScene({ canvas, load, high = true, still = false, on
 
   let next = null;
   function update(dt) {
-    dt = Math.min(dt, .08); time.value += dt;
+    screenTick(dt); dt = Math.min(dt, .08); time.value += dt;
     // when he changes sport the lights cut out for a moment
     if (flash > 0) { flash -= dt; if (next && flash < .24) { kit = next.kit; showKit(); base = next.base; play(next.clip, .001); if (next.at) cur.t = next.at; next = null; wait = next?.wait || 3.2; } }
     const f = flash > 0 ? (flash > .24 ? smooth((flash - .24) / .16) * .0 + .04 : (Math.sin(flash * 90) > 0 ? .9 : .35)) : 1; lamps.forEach((l, i) => { l.intensity = power[i] * f; }); scene.environmentIntensity = ENV * mix(.25, 1, f); ledMat.color.setRGB(9 * f, 9 * f, 9.4 * f); glow.material.opacity = .8 * f; const w = LIT * mix(.3, 1, f); wall.material.color.setRGB(w, w, w); floor.material.uniforms.uLit.value = w * FLOOR / LIT;
@@ -204,5 +241,5 @@ export async function createScene({ canvas, load, high = true, still = false, on
   async function setStyle(n) { if (n === style || !STYLE[n]) return; style = n; if (STYLE[n].kit !== 'box') await more(); if (style !== n) return; if (still) { kit = STYLE[n].kit; showKit(); base = STYLE[n].base; cur = { c: rig.clips[STYLE[n].clip], t: n === 'Kickboxing' ? .66 : 0, n: 'pose' }; old = null; pose(0); return; } next = STYLE[n]; flash = .4; }
   pose(0); onProgress(1);
   const again = () => { if (still || flash > 0) return; if (kit === 'box') { play(STYLE[style].clip, .12); wait = 3.5; } else { play(base, .25); } };
-  return { again, renderer, scene, camera, update, render, resize, more, setStyle, play, get style() { return style; }, scroll(p) { want = p; }, jump(p) { want = prog = p; }, orbit(dx, dy) { yawT = clamp(yawT - dx * .0062, -2.4, 2.4); pitT = clamp(pitT + dy * .0035, -.6, 1.7); }, settle() { yawT = 0; pitT = 0; }, point(x, y) { look.tx = x * .38; look.ty = -y * .16; }, freeze(n, t) { cur = { c: rig.clips[n], t, n: 'pose' }; old = null; pose(0); }, info: () => renderer.info.render };
+  return { again, playScreen, screenPause, renderer, scene, camera, update, render, resize, more, setStyle, play, get style() { return style; }, scroll(p) { want = p; }, jump(p) { want = prog = p; }, orbit(dx, dy) { yawT = clamp(yawT - dx * .0062, -2.4, 2.4); pitT = clamp(pitT + dy * .0035, -.6, 1.7); }, settle() { yawT = 0; pitT = 0; }, point(x, y) { look.tx = x * .38; look.ty = -y * .16; }, freeze(n, t) { cur = { c: rig.clips[n], t, n: 'pose' }; old = null; pose(0); }, info: () => renderer.info.render };
 }

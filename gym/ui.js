@@ -42,7 +42,7 @@ const drop = () => { if (!drag) return; drag = null; clearTimeout(back); back = 
 const phone = matchMedia('(pointer:coarse)').matches || innerWidth < 760; let begun = false;
 async function start() {
   const here = n => new URL(n === 'logo.jpg' ? '../logo.jpg' : n, import.meta.url), THREE = await import('three'), { createScene } = await import('./scene.js'), bar = $('.bar i'); let got = 0;
-  const get = async (n, how) => { const r = await fetch(here(n)); if (!r.ok) throw Error(n); const v = await r[how](); bar.style.transform = `scaleX(${Math.min(.95, ++got / 19)})`; return v; };
+  const get = async (n, how) => { const r = await fetch(here(n)); if (!r.ok) throw Error(n); const v = await r[how](); bar.style.transform = `scaleX(${Math.min(.95, ++got / 20)})`; return v; };
   const load = { json: n => get(n, 'json'), bytes: n => get(n, 'arrayBuffer'), texture: async n => { const b = await get(n, 'blob'), t = new THREE.Texture(await createImageBitmap(b, { imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); t.flipY = false; return t; } };
   const canvas = $('#gym'), box = canvas.parentElement, lead = $('.lead'), g = await createScene({ canvas, load, high: !phone, still: calm, onProgress: v => { if (v === 1) bar.style.transform = 'none'; } });
   let dpr = Math.min(devicePixelRatio || 1, phone ? 1.6 : 2), key = '';
