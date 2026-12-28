@@ -1,25 +1,25 @@
-// The gym behind the public pages: starts the 3D scene and ties it to scroll, drag, classes, fees and the join form.
+// The gym behind the public pages: starts the 3D scene and ties it to scroll, drag, fees and the join form.
 // The page works without it. When 3D can't run, a still picture stays behind the content.
 const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], root = document.documentElement;
 const atDesk = () => location.hash === '#desk';
 // which gear and moves suit a class or discipline
 const MOVES = [[/silat/i, 'Pencak Silat'], [/mma|mixed|wrest|grappl|jitsu|judo|mat\b/i, 'MMA'], [/kick|muay|thai/i, 'Kickboxing']], movesFor = n => (MOVES.find(m => m[0].test(n)) || [0, 'Boxing'])[1];
-let gym = null, refresh = () => {}, pick = { name: 'Kickboxing', by: 'style' };
+let gym = null, refresh = () => {}, pick = { name: 'Kickboxing' };
 
 function mark() {
-  $$('[data-moves]').forEach(b => { const k = b.dataset.pick; b.setAttribute('aria-pressed', k === 'class' ? pick.by === 'class' && b === pick.el : b.dataset.moves === pick.name); });
+  $$('[data-moves]').forEach(b => b.setAttribute('aria-pressed', b.dataset.moves === pick.name));
 }
-function show(name, by, el) {
-  const again = movesFor(name) === movesFor(pick.name); pick = { name, by, el }; mark();
+function show(name) {
+  const again = movesFor(name) === movesFor(pick.name); pick = { name }; mark();
   if (!gym) return; if (again) gym.again(); gym.setStyle(movesFor(name)).then(() => refresh()).catch(() => {});
 }
 let typed = false; $('#jform').addEventListener('input', () => { typed = true; }); $('#jform').addEventListener('reset', () => { typed = false; });
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-moves]'); if (!b) return; show(b.dataset.moves, b.dataset.pick, b);
+  const b = e.target.closest('[data-moves]'); if (!b) return; show(b.dataset.moves);
   const s = $('#j_disc'); if (!typed && [...s.options].some(o => o.value === b.dataset.moves)) { s.value = b.dataset.moves; document.dispatchEvent(new Event('pcs:pick')); }
 });
-$('#j_disc').addEventListener('change', e => show(e.target.value, 'join'));
-document.addEventListener('pcs:drawn', () => { if (pick.by === 'class' && !document.contains(pick.el)) pick.by = 'none'; mark(); }); mark();
+$('#j_disc').addEventListener('change', e => show(e.target.value));
+document.addEventListener('pcs:drawn', mark); mark();
 
 // ---- where the reader is, as a number the camera understands (0 home, 1 schedule, 2 fees, 3 join, 4 contact)
 const parts = ['top', 'schedule', 'fees', 'join', 'location'].map(i => document.getElementById(i)), calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let tops = [], vh = innerHeight;

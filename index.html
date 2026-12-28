@@ -185,7 +185,7 @@ setView(location.hash==='#desk');
 <section id="top" class="home">
   <h1 class="sr aname">Planet of Combat Sports</h1>
   <div class="lead">
-    <div class="styles" id="styles" role="group" aria-label="Choose what the fighter shows"><button type="button" data-moves="Kickboxing" data-pick="style">Kickboxing</button><button type="button" data-moves="MMA" data-pick="style">MMA</button><button type="button" data-moves="Pencak Silat" data-pick="style">Pencak Silat</button></div>
+    <div class="styles" id="styles" role="group" aria-label="Choose what the fighter shows"><button type="button" data-moves="Kickboxing">Kickboxing</button><button type="button" data-moves="MMA">MMA</button><button type="button" data-moves="Pencak Silat">Pencak Silat</button></div>
     <p class="say" id="teach">Combat sports in Nangloi, Delhi.</p>
     <div class="acts"><a class="btn" href="#join">Join the academy</a><a class="btn line phlink" href="#location">Call <span class="phfirst">number to be added</span></a></div>
     <div class="today"><h2 id="todayTitle">Today's classes</h2><p id="todayNote" hidden>Changed for today only.</p><ul id="todayList"><li class="empty">Loading the schedule…</li></ul></div>
@@ -505,7 +505,7 @@ function renderPublic(){
   if(S.upiId){const link='upi://pay?pa='+encodeURIComponent(S.upiId)+'&pn='+encodeURIComponent(S.upiName||name)+'&cu=INR';$('upiPanel').hidden=false;$('upiId').textContent=S.upiId;$('upiLink').href=link;
     if(S.upiName){$('upiNameWrap').hidden=false;$('upiName').textContent=S.upiName}
     if(S.upiQrImage){$('upiImg').src=S.upiQrImage;$('upiImg').hidden=false;$('upiQR').hidden=true}else drawQR($('upiQR'),link,0,0,180)}
-  const fees=Array.isArray(S.fees)?S.fees:[];$('feeList').innerHTML=fees.map(f=>`<button type="button" class="fee" data-moves="${esc(f.name)}" data-pick="fee"><span>${esc(f.name)}</span><b>${esc(rupee(f.amount))}<small>per ${esc(f.per||'month')}</small></b></button>`).join('');
+  const fees=Array.isArray(S.fees)?S.fees:[];$('feeList').innerHTML=fees.map(f=>`<button type="button" class="fee" data-moves="${esc(f.name)}"><span>${esc(f.name)}</span><b>${esc(rupee(f.amount))}<small>per ${esc(f.per||'month')}</small></b></button>`).join('');
   $('teach').textContent=fees.length?fees.map(f=>f.name).join(', ').replace(/, ([^,]*)$/,' and $1')+' in Nangloi, Delhi.':'Combat sports in Nangloi, Delhi.';
   renderSchedule();
 }
@@ -518,7 +518,7 @@ function renderSchedule(){
   const today=todayStr(),td=dayName(today);
   $('schedNote').hidden=!S.sampleSchedule;
   const by=weekly;const soon={};for(let i=0;i<7;i++){const s=addDays(today,i);if(dayChange(s))soon[dayName(s)]=s}
-  const row=x=>`<${x.off?'div':'button type="button"'} class="bout${x.off?' off':''}"${x.off?'':` data-moves="${esc(x.cls)}" data-pick="class"`}><span class="when"><b>${esc(fmt12(x.start)).replace(/ (AM|PM)$/,'<small>$1</small>')}</b><span>to ${esc(fmt12(x.end))}</span></span><span class="what">${clsText(x)}${x.coach?`<small>with ${esc(x.coach)}</small>`:''}</span>${x.off?'':'<span class="see">See moves</span>'}</${x.off?'div':'button'}>`;
+  const row=x=>`<div class="bout${x.off?' off':''}"><span class="when"><b>${esc(fmt12(x.start)).replace(/ (AM|PM)$/,'<small>$1</small>')}</b><span>to ${esc(fmt12(x.end))}</span></span><span class="what">${clsText(x)}${x.coach?`<small>with ${esc(x.coach)}</small>`:''}</span></div>`;
   if(!DAYS.includes(selDay))selDay=td;
   $('days').innerHTML=DAYS.map(d=>{const n=by(d).length;return `<button type="button" data-day="${d}" aria-label="${d}, ${n?n+' class'+(n===1?'':'es'):'rest day'}${soon[d]?', changed on '+esc(nice(soon[d])):''}${d===td?', today':''}" aria-pressed="${d===selDay}"${d===td?' class="is-today"':''}>${d.slice(0,3)}<i${soon[d]?' class="chg"':''}>${'<u></u>'.repeat(Math.min(n,5))}</i></button>`}).join('');
   const items=by(selDay),one=soon[selDay],ones=one?dayChange(one):null;

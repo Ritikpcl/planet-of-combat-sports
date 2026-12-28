@@ -52,7 +52,10 @@ export async function createScene({ canvas, load, high = true, still = false, on
   const led = new THREE.Mesh(gym.led.g, ledMat); scene.add(led);
   scene.add(new THREE.Mesh(gym.wire.g, new THREE.MeshBasicMaterial({ color: new THREE.Color(.075, .076, .08), side: THREE.DoubleSide })));
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.2), new THREE.MeshBasicMaterial({ map: glowT, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .8, fog: false })); glow.rotation.x = Math.PI / 2; glow.position.set(0, 3.93, 0); scene.add(glow);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.556), new THREE.MeshBasicMaterial({ map: logoT, color: new THREE.Color(0, 0, 0) })); sign.position.set(0, 2.98, -6.04); scene.add(sign);
+  // the academy's logo, a board on the back wall: beside the fighter in the first view, over him in the later ones
+  const sign = new THREE.Group(), SIGN = { x: 0, y: 2.98, s: 1 }, signHome = { ...SIGN }, SIGN_OUT = { x: -2.2, y: 2.98, s: 1 }, SIGN_LOW = { x: 0, y: 1.45, s: .9 }; {
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.556), new THREE.MeshBasicMaterial({ map: logoT, color: new THREE.Color(1.5, 1.5, 1.5), fog: false })), frame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.636, .09), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: .45, metalness: .4 }));
+    logo.position.z = .001; frame.position.z = -.046; sign.add(frame, logo); sign.position.z = -6.05; scene.add(sign); }
   // heavy bags hang and sway a little
   const time = { value: 0 }, BAGS = [[-3, -2.9], [-1.45, -4], [1.5, -4], [3.15, -3.1], [4.7, -1.7], [-4.2, 0]];
   { const g = gym.bags.g, p = g.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { let b = 0, bd = 9; BAGS.forEach(([x, z], k) => { const d = Math.hypot(p.getX(i) - x, p.getZ(i) - z); if (d < bd) { bd = d; b = k; } }); a.set([BAGS[b][0], BAGS[b][1], b], i * 3); } g.setAttribute('pivot', new THREE.BufferAttribute(a, 3));
@@ -147,7 +150,7 @@ export async function createScene({ canvas, load, high = true, still = false, on
   let W = 1, Hh = 1, tall = false, flash = 0, prog = 0, want = 0, yaw = 0, yawT = 0, pit = 0, pitT = 0, view = 'home', px = 0, py = 0;
   // [azimuth, height, distance, look x, look y, look z, lens]
   const WIDE = { home: [.10, .78, 4.0, -.66, 1.10, 0, 30], schedule: [-.62, 1.25, 4.5, .92, 1.06, 0, 30], fees: [.22, .85, 5.0, -.98, .98, 0, 30], join: [.95, 1.75, 5.6, 1.35, 1.05, 0, 30], contact: [0, 1.15, 5.5, 0, 1.75, -1.2, 38] };
-  const TALL = { home: [.08, .80, 4.7, 0, .92, 0, 34], schedule: [-.55, 1.15, 5.6, 0, .55, 0, 34], fees: [.18, .85, 6.0, .10, .42, 0, 34], join: [.8, 1.6, 6.2, 0, .5, 0, 34], contact: [0, 1.1, 5.7, 0, 1.45, -1.2, 42] };
+  const TALL = { home: [.08, .80, 4.7, .19, .92, 0, 34], schedule: [-.55, 1.15, 5.6, 0, .55, 0, 34], fees: [.02, .85, 6.0, .04, .50, 0, 34], join: [.8, 1.6, 6.2, 0, .5, 0, 34], contact: [0, 1.1, 5.7, 0, 1.45, -1.2, 42] };
   const ORDER = ['home', 'schedule', 'fees', 'join', 'contact'], K = new Array(7).fill(0);
   function moveCam(dt) {
     prog = still ? want : damp(prog, want, 5.5, dt); yaw = damp(yaw, yawT, 7, dt); pit = damp(pit, pitT, 7, dt); px = damp(px, look.tx, 3, dt); py = damp(py, look.ty, 3, dt);
@@ -156,7 +159,7 @@ export async function createScene({ canvas, load, high = true, still = false, on
     // the look point stays beside the fighter as the camera goes round him
     const c = Math.cos(az), s = Math.sin(az), lx = K[3] * c + K[5] * s, lz = -K[3] * s + K[5] * c;
     camera.position.set(s * d + lx * .35, clamp(y, .28, 3.1), c * d + lz * .35); camera.lookAt(lx, K[4], lz); if (camera.fov !== K[6]) { camera.fov = K[6]; camera.updateProjectionMatrix(); }
-    sign3.visible = prog < .97; sign.material.opacity = Math.max(smooth((prog - 3.2) / .5), tall ? 0 : 1 - smooth((Math.abs(prog - 2) - .3) / .4)); sign.material.color.setScalar(1.5 * sign.material.opacity); sign.material.opacity = 1;
+    sign3.visible = prog < .97; const SP = tall ? [signHome, signHome, signHome, SIGN, SIGN] : [signHome, SIGN_OUT, SIGN, SIGN_LOW, SIGN], S0 = SP[i], S1 = SP[i + 1]; sign.position.x = mix(S0.x, S1.x, t); sign.position.y = mix(S0.y, S1.y, t); sign.scale.setScalar(mix(S0.s, S1.s, t));
   }
   // Stand the letters where the page leaves room for them, with the fighter beside or below, never in front.
   let room = { top: .1, bottom: .6 }; const ray = new THREE.Vector3(), SPAN = 2.775, CAP = .46;
@@ -176,7 +179,11 @@ export async function createScene({ canvas, load, high = true, still = false, on
     place();
     if (tall) for (let i = 0; i < 6; i++) { // lower him until his head clears the last line
       const foot = ray.set(sign3.position.x, sign3.position.y, Z).project(camera).y, head = ray.set(-.1, 1.70, .1).project(camera).y; T[4] = clamp(T[4] + (head - foot + .012) * T[2] * Math.tan(T[6] * Math.PI / 360), .8, 1.3); aim(); place(); }
-    moveCam(0);
+    // the logo goes in the clear wall beside his head, under the header or the name
+    const at = (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [v.x, v.y]; };
+    const x0 = tall ? at(.41, 1.3, .2)[0] : at(.10, 1.7, .1)[0] + .02, x1 = tall ? (asp > .5 ? .88 : .96) : .95, y1 = tall ? at(sign3.position.x, sign3.position.y, Z)[1] - .035 : 1 - 2 * room.top, y0 = tall ? -1 : at(.36, 1.5, .3)[1];
+    const w = Math.min((x1 - x0) * W, (y1 - y0) * Hh * 1.222) / 2, h = w / 1.222, l = atPlane(-1, 0, -6.05).x, m = atPlane(1, 0, -6.05).x; signHome.s = w / W * (m - l) / 2.0;
+    const c = atPlane((x0 + x1) / 2, y1 - h / Hh, -6.05); signHome.x = c.x; signHome.y = c.y; moveCam(0);
   }
   function resize(w, h, dpr, r) { if (r) room = r; W = w; Hh = h; tall = w / h < .95; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); const rw = Math.round(w * dpr * (high ? .6 : .4)), rh = Math.round(h * dpr * (high ? .6 : .4)); floor.getRenderTarget().setSize(rw, rh); floor.material.uniforms.uPx.value.set(1 / rw, 1 / rh * 1); floor.material.uniforms.uPx.value.multiplyScalar(rh / 480); layout(); }
 

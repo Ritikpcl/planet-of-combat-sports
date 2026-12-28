@@ -57,14 +57,12 @@ small{font-size:14px;color:var(--dim);font-weight:500}s{opacity:.65}.offtag{font
 .days button:hover{background:rgba(255,255,255,.13)}
 .days button[aria-pressed=true]{background:#f4f3f1;color:#111;box-shadow:0 8px 24px -6px rgba(255,255,255,.4)}
 .bouts{display:grid;min-height:276px;align-content:start}.bouts h3{margin:14px 0 2px}.bouts h3:first-child{margin-top:0;color:#ff8f93}
-.bout{display:grid;grid-template-columns:128px 1fr auto;gap:14px;align-items:center;min-height:92px;padding:12px 0;width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;cursor:pointer;position:relative}
-.bout::before{content:"";position:absolute;inset:6px -14px;border-radius:8px;background:linear-gradient(90deg,rgba(223,21,32,.42),rgba(223,21,32,.05));opacity:0;transition:opacity .25s}
-.bout[aria-pressed=true]::before{opacity:1}.bout>*{position:relative}
+.bout{display:grid;grid-template-columns:128px 1fr;gap:14px;align-items:center;min-height:92px;padding:12px 0;border-bottom:1px solid var(--line)}
 .when b{display:block;font:850 34px/1 var(--face);font-stretch:100%;letter-spacing:-.02em;white-space:nowrap}.when b small{color:inherit;font-size:15px;font-weight:700;margin-left:4px;letter-spacing:0}
-.bout.off{cursor:default}.what small{display:block;margin-top:3px;font-family:var(--body)}.live .see{visibility:visible}.see{visibility:hidden}
+.what small{display:block;margin-top:3px;font-family:var(--body)}
 .when>span{font-size:14px;color:var(--dim)}
 .what{font:700 21px/1.2 var(--face);font-stretch:106%}
-.see{font-size:14px;color:var(--dim);white-space:nowrap}.bout:hover .see{color:#fff}
+
 .rest{padding:26px 0;font:700 20px/1.3 var(--face)}
 
 .fees{display:grid;gap:6px}
@@ -110,7 +108,7 @@ input::placeholder{color:#93939b}input:focus,select:focus{outline:0;border-color
   .right,.left{padding-top:54svh;margin-bottom:10svh}
   .slab,.wide{width:100%;padding:26px 18px 30px;border-radius:18px 18px 0 0;transform:none;backdrop-filter:none;box-shadow:inset 0 1px rgba(255,255,255,.3),0 -30px 60px rgba(0,0,0,.55)}
   h2{font-size:clamp(32px,9vw,44px)}
-  .days button{min-height:56px;font-size:15px}.bout{grid-template-columns:112px 1fr auto;gap:10px}.what{font-size:18px}.when b{font-size:30px}.bouts{min-height:0}.bout::before{inset:6px -8px}
+  .days button{min-height:56px;font-size:15px}.bout{grid-template-columns:112px 1fr;gap:10px}.what{font-size:18px}.when b{font-size:30px}.bouts{min-height:0}
   .fee{font-size:19px;padding:10px 16px}.fee[aria-pressed=true] b{font-size:42px}
   .pay{grid-template-columns:1fr}
   #join{padding-top:46svh}.idwrap{position:static;transform:none;justify-self:center;margin:-120px 0 4px}.idcard{transform:rotateY(-12deg) rotateX(6deg) rotateZ(-2deg)}
@@ -122,7 +120,7 @@ input::placeholder{color:#93939b}input:focus,select:focus{outline:0;border-color
 @media (max-height:600px) and (min-aspect-ratio:19/20){.home{padding-top:72svh}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media (max-width:480px){form>.third input,form>.third select{padding-left:10px}form>.third select{padding-right:22px;background-position:right 13px center,right 7px center}}
-@media (max-width:380px){header.top{gap:12px;padding-inline:12px}nav{gap:11px}nav a{font-size:14px}.btn.small{padding:0 12px;font-size:15px}.brand img{width:46px}.styles button{padding:0 11px;font-size:14px}.lead .btn{font-size:14px;padding:0 4px}.fee b{font-size:28px}.fee[aria-pressed=true] b{font-size:36px}.when b{font-size:27px}.bout{grid-template-columns:100px 1fr auto}}
+@media (max-width:380px){header.top{gap:12px;padding-inline:12px}nav{gap:11px}nav a{font-size:14px}.btn.small{padding:0 12px;font-size:15px}.brand img{width:46px}.styles button{padding:0 11px;font-size:14px}.lead .btn{font-size:14px;padding:0 4px}.fee b{font-size:28px}.fee[aria-pressed=true] b{font-size:36px}.when b{font-size:27px}.bout{grid-template-columns:100px 1fr}}
 .flat .styles{display:none}
 @media (min-aspect-ratio:19/20) and (min-width:821px){.end{background:linear-gradient(0deg,rgba(5,5,7,.9) 6%,rgba(5,5,7,.5) 40%,transparent 66%)}}
 .slab{grid-template-columns:minmax(0,1fr)}

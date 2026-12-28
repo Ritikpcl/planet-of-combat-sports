@@ -6,9 +6,9 @@ Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visit
 
 ## The look
 
-The public site stands in a 3D gym with a fighter who moves. Scrolling moves the camera, dragging turns it, and picking a class or a fee changes his gear and moves. All of it is in `gym/`:
+The public site stands in a 3D gym with a fighter who moves. Scrolling moves the camera, dragging turns it, and picking a style or a fee changes his gear and moves. All of it is in `gym/`:
 
-- `scene.js`: the room, the fighter, his moves and the camera. `ui.js`: starts it and ties it to scroll, drag, classes, fees and the join form. `style.css`: the public pages.
+- `scene.js`: the room, the fighter, his moves and the camera. `ui.js`: starts it and ties it to scroll, drag, fees and the join form. `style.css`: the public pages.
 - The rest are the packed models, textures and the three.js library, about 3 MB for a phone. A still picture shows first, and stays when 3D can't run. Visitors who ask for less motion get a scene that doesn't move by itself.
 - Everything on the page, the join form included, works without the 3D.
 - The owner's desk has its own styles inside `index.html` and doesn't load the 3D.
