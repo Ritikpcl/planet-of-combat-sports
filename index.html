@@ -126,6 +126,9 @@ s{opacity:.65}.offtag{color:var(--red2);font-weight:700;font-size:14px;white-spa
 .photofield{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
 .prow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #f_photoPrev{width:60px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.dim td:not(:last-child)>*,.dim td:not(:last-child){color:var(--mute)}.dim td:not(:last-child){opacity:.6}.dim .avatar{filter:grayscale(1);opacity:.55}
+.dimhead td{padding-top:22px;font-weight:700;color:var(--mute)}.dimhead td::before{content:none!important}.stack .dimhead td{padding-inline-start:0}
+.up{scroll-margin-top:100px;margin-top:14px;border-top:3px solid var(--red);padding-top:14px}.up ul{margin:6px 0 12px;padding-left:20px;max-height:320px;overflow:auto}.up li{margin:4px 0;overflow-wrap:anywhere}.up .warnbox{border-left:6px solid var(--warn);padding:4px 12px;margin:10px 0}
 .avatar{width:36px;height:43px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-inline-end:8px;float:inline-start}
 #upiQR[hidden]{display:none}
 .remind{display:grid;gap:10px;margin-bottom:16px}
@@ -225,15 +228,16 @@ s{opacity:.65}.offtag{color:var(--red2);font-weight:700;font-size:14px;white-spa
   </div>
   <div id="deskBody" hidden>
   <div class="cta" style="margin-top:0"><button class="btn sm quiet" type="button" id="lockBtn">Lock desk</button></div>
-  <div class="rrow" id="bkNag" hidden><div class="who"><b id="bkNagText">Time for a backup</b><br><small>Keep a copy of your members in Google Drive.</small></div><button class="btn sm" type="button" id="bkNagBtn">Save backup to Google Drive</button></div>
+  <div class="rrow" id="bkNag" hidden><div class="who"><b id="bkNagText">Time to download your data</b><br><small>Keep a copy of your members in Google Drive.</small></div><button class="btn sm" type="button" id="bkNagBtn">Save data to Google Drive</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="fees" aria-selected="true">Fees</button>
+    <button role="tab" data-t="receipts" aria-selected="false">Receipts</button>
     <button role="tab" data-t="signups" aria-selected="false" id="signupTab">New sign-ups</button>
     <button role="tab" data-t="attend" aria-selected="false">Attendance</button>
     <button role="tab" data-t="members" aria-selected="false">Members</button>
     <button role="tab" data-t="cards" aria-selected="false">ID cards</button>
     <button role="tab" data-t="site" aria-selected="false">Site details</button>
-    <button role="tab" data-t="backup" aria-selected="false">Backup</button>
+    <button role="tab" data-t="data" aria-selected="false">Download / Upload data</button>
   </div>
 
   <div class="rrow" id="cloudBar" hidden><div class="who"><b id="cloudText"></b><br><small id="cloudSub"></small></div><button class="btn sm" type="button" id="cloudBtn" hidden></button></div>
@@ -247,7 +251,19 @@ s{opacity:.65}.offtag{color:var(--red2);font-weight:700;font-size:14px;white-spa
     <p class="note">Members whose plan ends in 7, 3 or 1 days, or has already ended. Tap WhatsApp to send the reminder yourself.</p>
     <div class="remind" id="remindList"></div>
     <div class="panel"><table class="stack"><thead><tr><th>Member</th><th>Fee</th><th>Plan ends</th><th>Status</th><th>Actions</th></tr></thead><tbody id="feeRows"></tbody></table>
-    <p class="msg" id="feeMsg"></p></div>
+    <p class="note" id="feeOff" hidden></p><p class="msg" id="feeMsg"></p></div>
+  </div>
+
+  <div data-p="receipts" hidden>
+    <div class="panel"><h3>Receipts</h3>
+      <p class="note">Pick any dates, up to 3 months at a time. Download one receipt as a picture, or all of them in one PDF.</p>
+      <div class="cta" style="margin:12px 0"><button class="btn sm quiet" type="button" data-span="3">Last 3 months</button><button class="btn sm quiet" type="button" data-span="0">This month</button><button class="btn sm quiet" type="button" data-span="1">Last month</button></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px">
+        <label>Paid from<input type="date" id="rFrom"></label><label>Paid until<input type="date" id="rTo"></label>
+        <label>Member<select id="rWho"></select></label></div>
+      <div class="cta" style="align-items:center"><button class="btn" type="button" id="rAll">Download all as PDF</button><b id="rSum"></b></div>
+      <p class="msg" id="rMsg" role="status"></p>
+      <table class="stack"><thead><tr><th>Receipt</th><th>Paid on</th><th>Member</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="rRows"></tbody></table></div>
   </div>
 
   <div data-p="attend" hidden>
@@ -265,6 +281,7 @@ s{opacity:.65}.offtag{color:var(--red2);font-weight:700;font-size:14px;white-spa
   </div>
 
   <div data-p="members" hidden>
+    <div class="cta" style="margin-top:0"><button class="btn sm quiet" type="button" id="toList">Go to the member list</button></div>
     <div class="panel">
       <h3 id="formTitle">Add a member</h3>
       <form class="grid" id="mform">
@@ -282,7 +299,7 @@ s{opacity:.65}.offtag{color:var(--red2);font-weight:700;font-size:14px;white-spa
       </form>
       <p class="msg" id="mMsg"></p>
     </div>
-    <div class="panel" style="margin-top:16px"><input id="search" placeholder="Search members" aria-label="Search members" style="margin-bottom:10px">
+    <div class="panel" style="margin-top:16px"><input id="search" placeholder="Search members" aria-label="Search members" style="margin-bottom:10px"><p class="msg" id="listMsg" role="status" style="margin:0 0 6px"></p>
       <table class="stack"><thead><tr><th>ID</th><th>Name</th><th>Discipline</th><th>Height · weight</th><th>Visits this month</th><th>Actions</th></tr></thead><tbody id="memRows"></tbody></table></div>
   </div>
 
@@ -329,10 +346,15 @@ s{opacity:.65}.offtag{color:var(--red2);font-weight:700;font-size:14px;white-spa
     </div>
   </div>
 
-  <div data-p="backup" hidden>
-    <div class="panel"><h3>Backup your members</h3><p class="note">Download a backup file now and then, and after big changes. If anything goes wrong, you can bring everything back from the file, including payments and attendance.</p>
-      <div class="cta"><button class="btn" type="button" id="driveBtn">Save backup to Google Drive</button><button class="btn quiet" type="button" id="exportBtn">Download backup</button><label class="btn quiet" for="importFile" style="flex-direction:row">Restore from backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
-      <p class="msg" id="bMsg"></p></div>
+  <div data-p="data" hidden>
+    <div class="panel"><h3>Download data</h3><p class="note">An Excel file with your members, payments, attendance and pauses. Download one now and then, and after big changes. Photos stay in the desk and are not in the file.</p>
+      <div class="cta" style="margin-bottom:0"><button class="btn" type="button" id="exportBtn">Download data</button><button class="btn quiet" type="button" id="driveBtn">Save data to Google Drive</button></div>
+      <p class="msg" id="bMsg" role="status"></p></div>
+    <div class="panel" style="margin-top:16px"><h3>Upload data</h3>
+      <p class="note">Change the downloaded Excel file, then pick it here. You see what will change before anything is saved.</p>
+      <ul class="note" style="padding-left:20px"><li>Members are matched by Member ID, and what's in the file replaces their details.</li><li>A new Member ID adds a new member.</li><li>An empty box keeps what is saved.</li><li>Members who are not in the file stay as they are. Photos, payments and attendance stay too.</li></ul>
+      <div class="cta" style="margin-bottom:0"><label class="btn" for="importFile" style="flex-direction:row" id="upBtn">Upload data<input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
+      <p class="msg" id="uMsg" role="status"></p><div class="up" id="upBox" hidden></div></div>
   </div>
   </div>
 </div></section>
@@ -378,25 +400,36 @@ const KEY='pcs_members_v1';
 const norm=m=>({payments:[],visits:[],reminders:{},frozen:null,freezes:[],...m});
 function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(v)?v.map(norm):[]}catch{return []}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(members));return true}catch{return false}}
-function refresh(){renderFees();renderMembers();renderSelects();renderAttend();if(typeof renderNag==='function')renderNag()}
+function refresh(){renderFees();renderReceipts();renderMembers();renderSelects();renderAttend();if(typeof renderNag==='function')renderNag()}
 const byId=id=>members.find(x=>x.id===id);
 /* member sync; the browser copy stays as a cache */
 let CLOUD=false,TOKEN=null,pending=[];const DIRTY=new Set(JSON.parse((()=>{try{return localStorage.getItem('pcs_dirty')||'[]'}catch{return '[]'}})()));
 const keepDirty=()=>{try{localStorage.setItem('pcs_dirty',JSON.stringify([...DIRTY]))}catch{}};
 async function api(action,payload={}){const r=await fetch('/api/desk',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(TOKEN||'')},body:JSON.stringify({action,...payload})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok){const e=new Error(j.error||'http');e.status=r.status;e.say=j.message;throw e}return j}
 function cloudBar(text,sub,btn,fn){$('cloudBar').hidden=!text;$('cloudText').textContent=text||'';$('cloudSub').textContent=sub||'';$('cloudBtn').hidden=!btn;$('cloudBtn').textContent=btn||'';$('cloudBtn').onclick=fn||null}
-async function pushDirty(){if(!CLOUD||!DIRTY.size)return;for(const id of [...DIRTY]){const m=byId(id);try{if(m)await api('save',{member:m});else await api('delete',{id});DIRTY.delete(id)}catch{break}}keepDirty();
+/* One push at a time. A member changed again while being saved stays on the list. */
+let SEQ=0,pushing=null;const CHG=new Map();
+const pushDirty=()=>pushing||=pushAll().finally(()=>{pushing=null});
+async function pushAll(){if(!CLOUD||!DIRTY.size)return;const skip=new Set();let id;
+  while((id=[...DIRTY].find(x=>!skip.has(x)))!==undefined){const m=byId(id),v=CHG.get(id);
+    try{if(m)await api('save',{member:m});if(CHG.get(id)===v){DIRTY.delete(id);keepDirty()}}catch(e){if(e.status!==400)break;skip.add(id)}}
   if(DIRTY.size)cloudBar('Some changes are not synced yet','They are kept on this device. Check the internet connection and try again.','Try again',pushDirty);else if(!$('cloudBar').dataset.keep)cloudBar('')}
-function markDirty(id){DIRTY.add(id);keepDirty();pushDirty()}
+function markDirty(id){DIRTY.add(id);CHG.set(id,++SEQ);keepDirty();pushDirty()}
 function save(m){if(!persist())throw new Error('storage');refresh();if(m)markDirty(m.id)}
-function cloudDelete(id){markDirty(id)}
-async function loadCloud(){if(!TOKEN)return;loadSite();try{const {rows}=await api('list');CLOUD=true;$('cloudBar').dataset.keep='';
+/* Members that were only ever saved on this device, waiting for the owner to add them to the desk. */
+let onlyHere=[];
+async function loadCloud(){if(!TOKEN)return false;loadSite();const from=SEQ,was=new Set(DIRTY);try{const {rows}=await api('list');CLOUD=true;$('cloudBar').dataset.keep='';
+  // Members changed on this device while the list was on its way keep the version here.
+  const mine=id=>was.has(id)||DIRTY.has(id)||(CHG.get(id)||0)>from,local=members;
   const active=rows.filter(r=>r.status==='active').map(r=>norm({...r.data,id:r.id}));pending=rows.filter(r=>r.status==='pending').map(r=>({id:r.id,...r.data}));
-  const local=members;const online=new Set(active.map(m=>m.id));const onlyLocal=local.filter(m=>!online.has(m.id)&&!DIRTY.has(m.id));
-  members=active.map(m=>DIRTY.has(m.id)&&byIdIn(local,m.id)?byIdIn(local,m.id):m);local.filter(m=>DIRTY.has(m.id)&&!online.has(m.id)).forEach(m=>members.push(m));persist();refresh();renderPending();
-  if(onlyLocal.length){$('cloudBar').dataset.keep='1';cloudBar(onlyLocal.length+' member'+(onlyLocal.length===1?' is':'s are')+' saved only on this device','Upload them so they show on every device.','Upload members',async()=>{try{for(let i=0;i<onlyLocal.length;i+=40)await api('import',{members:onlyLocal.slice(i,i+40)});onlyLocal.forEach(m=>members.push(m));persist();refresh();$('cloudBar').dataset.keep='';cloudBar('Uploaded '+onlyLocal.length+' member'+(onlyLocal.length===1?'':'s')+'.')}catch{cloudBar('Upload failed','Check the internet connection and try again.','Try again',()=>loadCloud())}})}
-  else cloudBar('');pushDirty()}
- catch(e){CLOUD=false;if(e.message==='unavailable')cloudBar('Members are only on this device right now','Changes are saved here and will sync when the desk is back online.');else if(e.status===401){try{sessionStorage.removeItem('pcs_unlocked')}catch{}showLock()}else cloudBar('Could not load members','Showing the copy saved on this device.','Try again',()=>loadCloud())}}
+  const online=new Set(active.map(m=>m.id));
+  onlyHere=[...onlyHere.filter(m=>!byIdIn(local,m.id)),...local.filter(m=>!mine(m.id))].filter(m=>!online.has(m.id));
+  members=active.map(m=>{const o=byIdIn(local,m.id);if(!o)return m;if(!mine(m.id)){Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,m)}return o});
+  local.filter(m=>mine(m.id)&&!online.has(m.id)).forEach(m=>members.push(m));persist();refresh();renderPending();
+  const n=onlyHere.length;
+  if(n){$('cloudBar').dataset.keep='1';cloudBar(n+' member'+(n===1?' is':'s are')+' saved only on this device','Add them to the desk so they show on every device.','Add members',async()=>{try{for(let i=0;i<onlyHere.length;i+=40)await api('import',{members:onlyHere.slice(i,i+40)});onlyHere.forEach(m=>{if(!byId(m.id))members.push(m)});onlyHere=[];persist();refresh();$('cloudBar').dataset.keep='';cloudBar('Added '+n+' member'+(n===1?'':'s')+'.')}catch{cloudBar('They could not be added','Check the internet connection and try again.','Try again',()=>loadCloud())}})}
+  else cloudBar('');pushDirty();return true}
+ catch(e){CLOUD=false;if(e.message==='unavailable')cloudBar('Members are only on this device right now','Changes are saved here and will sync when the desk is back online.');else if(e.status===401)relock();else cloudBar('Could not load members','Showing the copy saved on this device.','Try again',()=>loadCloud());return false}}
 const byIdIn=(list,id)=>list.find(x=>x.id===id);
 function renderPending(){const n=pending.length;$('signupTab').textContent='New sign-ups'+(n?' ('+n+')':'');
   $('pendList').innerHTML=CLOUD?(n?pending.map(p=>`<div class="rrow">${p.photo&&/^data:image\//.test(p.photo)?`<img class="avatar" src="${esc(p.photo)}" alt="">`:''}<div class="who"><b>${esc(p.name)}</b> <small>${esc(p.disc||'')}</small><br><small>${esc(p.phone||'')} · ${p.height?esc(p.height)+' cm':'—'} · ${p.weight?esc(p.weight)+' kg':'—'}${p.blood?' · '+esc(p.blood):''} · signed up ${esc(nice((p.registered||'').slice(0,10)))}</small>${p.note?`<br><small>${esc(p.note)}</small>`:''}</div>${p.phone?`<a class="btn sm ghost" href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}">Call</a>`:''}<button class="btn sm" type="button" data-approve="${esc(p.id)}">Approve</button><button class="btn sm quiet" type="button" data-reject="${esc(p.id)}">Reject</button></div>`).join(''):'<p class="empty">No new sign-ups.</p>'):'<p class="empty">Sign-ups could not be loaded right now.</p>'}
@@ -452,6 +485,7 @@ function drawQR(canvas,text,x0,y0,size){if(typeof qrcode!=='function')return fal
 /* ---------- membership status ---------- */
 function daysLeft(m){return m.due?between(todayStr(),m.due):null}
 function status(m){
+  if(m.inactive)return{k:'off',t:'Inactive'};
   if(m.frozen)return{k:'frozen',t:'Paused since '+nice(m.frozen)};
   const d=daysLeft(m);if(d===null)return{k:'',t:'No end date'};
   if(d<0)return{k:'over',t:'Ended '+(-d)+' day'+(d===-1?'':'s')+' ago'};
@@ -459,7 +493,7 @@ function status(m){
   if(d<=7)return{k:'soon',t:'Ends in '+d+' day'+(d===1?'':'s')};
   return{k:'paid',t:'Active'};
 }
-function stage(m){if(m.frozen||!m.due)return null;const d=daysLeft(m);if(d<=0)return'over';if([7,3,1].includes(d))return'd'+d;return null}
+function stage(m){if(m.inactive||m.frozen||!m.due)return null;const d=daysLeft(m);if(d<=0)return'over';if([7,3,1].includes(d))return'd'+d;return null}
 function reminderText(m){const d=daysLeft(m);const nm=S.name||'Planet of Combat Sports';const end=nice(m.due);
   const lead=d<0?`your membership ended on ${end}`:d===0?`your membership ends today (${end})`:`your membership ends on ${end}, in ${d} day${d===1?'':'s'}`;
   return `Hi ${m.name}, this is ${nm}. Just a reminder that ${lead}. Monthly fee: ${rupee(m.fee)}. You can pay at the Combat Desk${S.upiId?' or by UPI to '+S.upiId:''}. Thank you!`}
@@ -475,9 +509,10 @@ function renderFees(){
   const due=members.filter(stage).sort((x,y)=>daysLeft(x)-daysLeft(y));
   $('remindList').innerHTML=due.length?due.map(m=>{const st=status(m);const sent=m.reminders?.[remKey(m)];const wa=waLink(m,reminderText(m));
     return `<div class="rrow ${st.k==='over'?'over':''}"><div class="who"><b>${esc(m.name)}</b> <small>${esc(m.code)}</small><br><small>${esc(st.t)} · ${esc(rupee(m.fee))}</small></div>${sent?`<span class="sent">Reminder sent ${esc(nice(sent))}</span>`:''}${wa?`<a class="btn sm" href="${esc(wa)}" target="_blank" rel="noopener" data-sent="${esc(m.id)}">WhatsApp reminder</a>`:'<small>No phone saved</small>'}<button class="btn sm quiet" type="button" data-copy="${esc(m.id)}">Copy</button><button class="btn sm ghost" type="button" data-pay="${esc(m.id)}">Record payment</button></div>`}).join(''):'<p class="empty">No reminders due today.</p>';
-  const rows=[...members].sort((x,y)=>(x.due||'9').localeCompare(y.due||'9'));
+  const off=members.filter(m=>m.inactive).length;$('feeOff').hidden=!off;$('feeOff').textContent=off+' inactive member'+(off===1?' is':'s are')+' not in this list. Find them at the end of Members.';
+  const rows=members.filter(m=>!m.inactive).sort((x,y)=>(x.due||'9').localeCompare(y.due||'9'));
   $('feeRows').innerHTML=rows.length?rows.map(m=>{const st=status(m);
-    return `<tr><td><b>${esc(m.name)}</b><br><small class="note">${esc(m.code)}</small></td><td>${esc(rupee(m.fee))}</td><td>${esc(nice(m.due))}</td><td><span class="pill ${st.k}">${esc(st.t)}</span></td><td><div class="acts"><button class="btn sm" type="button" data-pay="${esc(m.id)}">Record payment</button><button class="btn sm quiet" type="button" data-hist="${esc(m.id)}">History</button></div></td></tr>`}).join(''):'<tr><td colspan="5" class="empty">No members yet. Add them in the Members tab.</td></tr>';
+    return `<tr><td><b>${esc(m.name)}</b><br><small class="note">${esc(m.code)}</small></td><td>${esc(rupee(m.fee))}</td><td>${esc(nice(m.due))}</td><td><span class="pill ${st.k}">${esc(st.t)}</span></td><td><div class="acts"><button class="btn sm" type="button" data-pay="${esc(m.id)}">Record payment</button><button class="btn sm quiet" type="button" data-hist="${esc(m.id)}">History</button></div></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">${members.length?'No active members.':'No members yet.'} Add them in the Members tab.</td></tr>`;
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest('[data-sent],[data-copy],[data-pay],[data-hist],[data-rcpt],[data-freeze]');if(!el)return;
@@ -485,7 +520,7 @@ document.addEventListener('click',async e=>{
   if(el.dataset.copy){const m=byId(el.dataset.copy);try{await navigator.clipboard.writeText(reminderText(m));$('feeMsg').textContent='Reminder copied for '+m.name+'.'}catch{$('feeMsg').textContent=reminderText(m)}}
   if(el.dataset.pay)openPay(byId(el.dataset.pay));
   if(el.dataset.hist)openHistory(byId(el.dataset.hist));
-  if(el.dataset.rcpt){const [id,no]=el.dataset.rcpt.split('|');const m=byId(id);const p=m.payments.find(x=>x.no===no);showReceipt(m,p)}
+  if(el.dataset.rcpt){const [id,no]=el.dataset.rcpt.split('|');const m=byId(id);const p=m?.payments?.find(x=>x.no===no);if(p)showReceipt(m,p)}
   if(el.dataset.freeze)toggleFreeze(byId(el.dataset.freeze));
 });
 
@@ -519,9 +554,32 @@ function drawReceipt(c,m,p){const x=c.getContext('2d'),W=c.width,H=c.height;x.fi
   x.fillStyle='#121212';x.fillRect(0,H-90,W,90);x.fillStyle='#fff';fit(x,S.address||'',W-80,20,'500 #px Inter, sans-serif');x.fillText(S.address||'',40,H-60);x.font='700 22px Inter, sans-serif';x.fillStyle='#ff8a95';x.fillText('Phone: '+(NUMS.join(', ')||'—'),40,H-28)}
 function showReceipt(m,p){const wa=waLink(m,receiptText(m,p));
   openModal(`<h3>Receipt ${esc(p.no)}</h3><canvas id="rc" width="800" height="720"></canvas><div class="cta"><button class="btn" type="button" id="rcDl">Download receipt</button>${wa?`<a class="btn ghost" href="${esc(wa)}" target="_blank" rel="noopener">Send on WhatsApp</a>`:''}</div>`);
-  drawReceipt($('rc'),m,p);$('rcDl').onclick=()=>$('rc').toBlob(b=>saveBlob(b,p.no+'-'+m.name.replace(/[^\w-]+/g,'_')+'.png'),'image/png')}
+  drawReceipt($('rc'),m,p);$('rcDl').onclick=()=>$('rc').toBlob(b=>saveBlob(b,receiptName(m,p)),'image/png')}
+const receiptName=(m,p)=>(p.no+'-'+m.name).replace(/[^\w-]+/g,'_')+'.png';
 function openHistory(m){if(!m)return;const ps=[...(m.payments||[])].reverse();
   openModal(`<h3>Payments · ${esc(m.name)}</h3>${ps.length?`<table class="stack"><thead><tr><th>Receipt</th><th>Date</th><th>Amount</th><th>Valid till</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${esc(p.no)}</td><td>${esc(nice(p.date))}</td><td>${esc(rupee(p.amount))} · ${esc(p.mode)}</td><td>${esc(nice(p.till))}</td><td><button class="btn sm quiet" type="button" data-rcpt="${esc(m.id+'|'+p.no)}">Receipt</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No payments recorded yet.</p>'}${(m.freezes||[]).length?`<p class="note">Paused: ${m.freezes.map(f=>esc(nice(f.from))+' to '+esc(nice(f.to))).join('; ')}</p>`:''}`)}
+
+/* ---------- receipts tab ---------- */
+let rFrom='',rTo='',rBusy=false,rSpan='3';// rSpan: the quick choice in use, or '' for typed dates
+function setSpan(k){const t=todayStr(),first=t.slice(0,8)+'01';if(k==='3'){rFrom=addMonths(t,-3);rTo=t}else if(k==='0'){rFrom=first;rTo=t}else{rFrom=addMonths(first,-1);rTo=addDays(first,-1)}$('rFrom').value=rFrom;$('rTo').value=rTo}
+function spanProblem(){return!rFrom||!rTo?'Pick both dates.':rTo<rFrom?'The first date has to be before the second one.':rTo>addMonths(rFrom,3)?'Pick up to 3 months at a time.':''}
+function listReceipts(){if(spanProblem())return[];const who=$('rWho').value;return members.filter(m=>!who||m.id===who).flatMap(m=>(m.payments||[]).filter(p=>p.date>=rFrom&&p.date<=rTo).map(p=>({m,p}))).sort((a,b)=>b.p.date.localeCompare(a.p.date)||String(b.p.no).localeCompare(String(a.p.no),'en',{numeric:true}))}
+function renderReceipts(){if(rSpan)setSpan(rSpan);
+  const s=$('rWho'),cur=s.value;s.innerHTML='<option value="">All members</option>'+memberOptions();if(members.some(m=>m.id===cur))s.value=cur;
+  const wrong=spanProblem(),list=listReceipts();
+  $('rSum').textContent=wrong||list.length+' receipt'+(list.length===1?'':'s')+(list.length?', '+rupee(list.reduce((n,x)=>n+(Number(x.p.amount)||0),0)):'');
+  $('rAll').disabled=rBusy||!list.length;$('rAll').style.opacity=$('rAll').disabled?.5:'';
+  $('rRows').innerHTML=list.length?list.map(({m,p})=>{const k=esc(m.id+'|'+p.no);return `<tr><td><b>${esc(p.no)}</b></td><td>${esc(nice(p.date))}</td><td>${esc(m.name)} <small class="note">${esc(m.code)}${m.inactive?' · inactive':''}</small></td><td>${esc(rupee(p.amount))} · ${esc(p.mode)}</td><td><div class="acts"><button class="btn sm" type="button" data-rdl="${k}">Download</button><button class="btn sm quiet" type="button" data-rcpt="${k}">View</button></div></td></tr>`}).join(''):`<tr><td colspan="5" class="empty">${wrong?'':'No payments in these dates.'}</td></tr>`}
+document.querySelector('[data-p=receipts]').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.span){rSpan=b.dataset.span;$('rMsg').textContent='';renderReceipts()}
+  if(b.dataset.rdl){const [id,no]=b.dataset.rdl.split('|'),m=byId(id),p=m?.payments?.find(x=>x.no===no);if(!p)return;const c=document.createElement('canvas');c.width=800;c.height=720;drawReceipt(c,m,p);c.toBlob(x=>{saveBlob(x,receiptName(m,p));$('rMsg').textContent='Receipt '+p.no+' downloaded.'},'image/png')}});
+['rFrom','rTo','rWho'].forEach(id=>$(id).addEventListener('change',()=>{if(id!=='rWho'){rSpan='';rFrom=$('rFrom').value;rTo=$('rTo').value}$('rMsg').textContent='';renderReceipts()}));
+$('rAll').addEventListener('click',async()=>{const list=listReceipts(),name='receipts-'+rFrom+'-to-'+rTo+'.pdf';if(!list.length||rBusy)return;rBusy=true;$('rAll').disabled=true;
+  try{await need('desk-data.js','DeskData');const c=document.createElement('canvas'),pages=[];c.width=800;c.height=720;
+    for(const [i,{m,p}] of list.entries()){$('rMsg').textContent='Making receipt '+(i+1)+' of '+list.length+'…';drawReceipt(c,m,p);const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9));pages.push({jpeg:new Uint8Array(await b.arrayBuffer()),w:800,h:720})}
+    saveBlob(new Blob([DeskData.pdf(pages)],{type:'application/pdf'}),name);$('rMsg').textContent='Downloaded '+list.length+' receipt'+(list.length===1?'':'s')+' in one PDF, one on each page.'}
+  catch{$('rMsg').textContent='The PDF could not be made. Check the internet connection and try again.'}
+  rBusy=false;renderReceipts()});
 
 /* ---------- freeze ---------- */
 function toggleFreeze(m){if(!m)return;
@@ -541,7 +599,7 @@ function showPrev(src){$('f_photoPrev').hidden=!src;if(src)$('f_photoPrev').src=
 $('f_photo').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pendingPhoto=await shrinkPhoto(f);showPrev(pendingPhoto)}catch{$('mMsg').textContent='That file could not be read as a photo.'}});
 $('f_photoDel').addEventListener('click',()=>{pendingPhoto='';showPrev('')});
 $('cardPhoto').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';const m=byId($('cardSel').value);if(!f)return;if(!m){$('cardMsg').textContent='Add a member first.';return}
-  const old=m.photo;try{m.photo=await shrinkPhoto(f);save(m);$('cardMsg').textContent='Photo added to '+m.name+"'s card."}catch(err){m.photo=old;$('cardMsg').textContent=err?.message==='storage'?'Browser storage is full. Download a backup and remove old members to make room.':'That file could not be read as a photo.'}});
+  const old=m.photo;try{m.photo=await shrinkPhoto(f);save(m);$('cardMsg').textContent='Photo added to '+m.name+"'s card."}catch(err){m.photo=old;$('cardMsg').textContent=err?.message==='storage'?'Browser storage is full. Try another browser or phone.':'That file could not be read as a photo.'}});
 
 /* ---------- members ---------- */
 const F=['name','phone','disc','height','weight','blood','join','fee','due'];
@@ -549,11 +607,13 @@ function nextCode(){let mx=0;members.forEach(m=>{const n=parseInt(String(m.code|
 const monthVisits=(m,y,mo)=>(m.visits||[]).filter(v=>{const d=parse(v);return d.getFullYear()===y&&d.getMonth()===mo}).length;
 function renderMembers(){
   const q=$('search').value.trim().toLowerCase();const now=new Date();
-  const rows=[...members].sort((a,b)=>String(a.code).localeCompare(String(b.code))).filter(m=>!q||(m.name+' '+m.code+' '+m.disc).toLowerCase().includes(q));
-  $('memRows').innerHTML=rows.length?rows.map(m=>{const st=status(m);const badge=st.k==='soon'||st.k==='over'?`<span class="badge ${st.k==='over'?'over':''}">${esc(st.t)}</span>`:st.k==='frozen'?'<span class="badge" style="background:var(--mute)">Paused</span>':'';
-    return `<tr><td>${esc(m.code)}</td><td>${m.photo&&/^data:image\//.test(m.photo)?`<img class="avatar" src="${esc(m.photo)}" alt="">`:''}<b>${esc(m.name)}</b>${badge}${m.phone?`<br><small class="note">${esc(m.phone)}</small>`:''}</td><td>${esc(m.disc)}</td><td>${m.height?esc(m.height)+' cm':'—'} · ${m.weight?esc(m.weight)+' kg':'—'}</td><td>${monthVisits(m,now.getFullYear(),now.getMonth())}</td><td><div class="acts"><button class="btn sm quiet" type="button" data-edit="${esc(m.id)}">Edit</button><button class="btn sm quiet" type="button" data-freeze="${esc(m.id)}">${m.frozen?'Resume plan':'Pause plan'}</button><button class="btn sm quiet" type="button" data-card="${esc(m.id)}">ID card</button><button class="btn sm quiet" type="button" data-del="${esc(m.id)}">Delete</button></div></td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${members.length?'No match':'No members yet'}</td></tr>`;
+  const rows=[...members].sort((a,b)=>!!a.inactive-!!b.inactive||String(a.code).localeCompare(String(b.code))).filter(m=>!q||(m.name+' '+m.code+' '+m.disc).toLowerCase().includes(q));
+  const firstOff=rows.findIndex(m=>m.inactive),offs=rows.filter(m=>m.inactive).length;
+  $('memRows').innerHTML=rows.length?rows.map((m,i)=>{const st=status(m);const badge=m.inactive?`<span class="badge" style="background:var(--mute);color:var(--panel)">Inactive</span>`:st.k==='soon'||st.k==='over'?`<span class="badge ${st.k==='over'?'over':''}">${esc(st.t)}</span>`:st.k==='frozen'?'<span class="badge" style="background:var(--mute)">Paused</span>':'';
+    return `${i===firstOff?`<tr class="dimhead"><td colspan="6">Inactive members (${offs})</td></tr>`:''}<tr${m.inactive?' class="dim"':''}><td>${esc(m.code)}</td><td>${m.photo&&/^data:image\//.test(m.photo)?`<img class="avatar" src="${esc(m.photo)}" alt="">`:''}<b>${esc(m.name)}</b>${badge}${m.phone?`<br><small class="note">${esc(m.phone)}</small>`:''}</td><td>${esc(m.disc)}</td><td>${m.height?esc(m.height)+' cm':'—'} · ${m.weight?esc(m.weight)+' kg':'—'}</td><td>${monthVisits(m,now.getFullYear(),now.getMonth())}</td><td><div class="acts">${m.inactive?`<button class="btn sm" type="button" data-on="${esc(m.id)}">Make active</button><button class="btn sm quiet" type="button" data-hist="${esc(m.id)}">Receipts</button><button class="btn sm quiet" type="button" data-edit="${esc(m.id)}">Edit</button>`:`<button class="btn sm quiet" type="button" data-edit="${esc(m.id)}">Edit</button><button class="btn sm quiet" type="button" data-freeze="${esc(m.id)}">${m.frozen?'Resume plan':'Pause plan'}</button><button class="btn sm quiet" type="button" data-card="${esc(m.id)}">ID card</button><button class="btn sm quiet" type="button" data-off="${esc(m.id)}">Deactivate</button>`}</div></td></tr>`}).join(''):`<tr><td colspan="6" class="empty">${members.length?'No match':'No members yet'}</td></tr>`;
 }
 $('search').addEventListener('input',renderMembers);
+$('toList').addEventListener('click',()=>{$('search').style.scrollMarginTop='100px';$('search').scrollIntoView()});
 const DISC=[...new Set([...(S.fees||[]).map(f=>f.name),'Boxing','Muay Thai','Wrestling','Fitness'])];
 $('f_disc').innerHTML=DISC.map(d=>`<option>${esc(d)}</option>`).join('');
 const feeFor=d=>(S.fees||[]).find(f=>f.name===d)?.amount;
@@ -567,17 +627,21 @@ $('mform').addEventListener('submit',e=>{e.preventDefault();
   if(pendingPhoto!==undefined)v.photo=pendingPhoto;
   try{if(editId){Object.assign(byId(editId),v);save(byId(editId));$('mMsg').textContent=v.name+' updated.'}
     else{const m=norm({...v,id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),code:nextCode(),created:new Date().toISOString()});members.push(m);save(m);$('mMsg').textContent=v.name+' added as '+m.code+'.'}
-    resetForm()}catch{$('mMsg').textContent='Could not save. Browser storage may be full or blocked. Download a backup and remove old members to make room.'}});
+    resetForm()}catch{$('mMsg').textContent='Could not save. Browser storage may be full or blocked. Try another browser or phone.'}});
 $('memRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.edit){const m=byId(b.dataset.edit);editId=m.id;fillForm(m);pendingPhoto=undefined;showPrev(m.photo||'');$('formTitle').textContent='Edit '+m.name;$('saveBtn').textContent='Save changes';$('cancelEdit').hidden=false;$('f_name').focus()}
   if(b.dataset.card){$('cardSel').value=b.dataset.card;showTab('cards')}
-  if(b.dataset.del){const m=byId(b.dataset.del);openModal(`<p>Delete ${esc(m.name)} (${esc(m.code)}), with their payments and attendance? This can't be undone.</p><div class="cta"><button class="btn" type="button" id="delYes">Delete</button></div>`);
-    $('delYes').onclick=()=>{members=members.filter(x=>x.id!==m.id);try{save();cloudDelete(m.id);$('mMsg').textContent=m.name+' deleted.'}catch{}closeModal()}}
+  if(b.dataset.off){const m=byId(b.dataset.off);openModal(`<h3>Deactivate ${esc(m.name)}?</h3><p>${esc(m.code)} will be dimmed at the end of the list, with no fee reminders or check-ins. Payments, receipts, attendance and the photo are all kept, and you can make them active again any time.</p><div class="cta"><button class="btn" type="button" id="offYes">Deactivate</button></div>`);
+    $('offYes').onclick=()=>{setActive(byId(m.id),false);closeModal()}}
+  if(b.dataset.on)setActive(byId(b.dataset.on),true);
 });
+function setActive(m,on){if(!m)return;const was=m.inactive;m.inactive=on?null:todayStr();
+  try{save(m);const d=daysLeft(m);$('listMsg').textContent=on?m.name+' is active again.'+(!m.frozen&&d!==null&&d<=0?(d<0?' Their plan ended on ':' Their plan ends today, ')+nice(m.due)+', so record a payment in Fees.':''):m.name+' is now inactive. Nothing was deleted.'}catch{m.inactive=was;$('listMsg').textContent='Could not save. Try again.'}$('listMsg').scrollIntoView?.({block:'center'})}
 
 /* ---------- attendance ---------- */
 function findByCode(raw){let s=String(raw||'').trim().toUpperCase().replace(/^PCS:/,'');if(!s)return null;if(/^\d+$/.test(s))s='PCS-'+s.padStart(4,'0');return members.find(m=>String(m.code).toUpperCase()===s)||null}
 function checkIn(raw){const m=findByCode(raw);if(!m){$('ciMsg').textContent='No member with ID '+String(raw).trim()+'.';return false}
+  if(m.inactive){$('ciMsg').textContent=`${m.name} (${m.code}) is inactive, so this was not counted as a visit. Use Make active in Members first.`;return true}
   const t=todayStr();if((m.visits||[]).includes(t)){$('ciMsg').textContent=m.name+' is already checked in today.';return true}
   m.visits=[...(m.visits||[]),t];try{save(m)}catch{}const st=status(m);
   $('ciMsg').textContent=`${m.name} checked in. ${st.k==='over'||st.k==='soon'?st.t+'.':''}`.trim();$('ciCode').value='';return true}
@@ -606,8 +670,8 @@ $('scanBtn').addEventListener('click',async()=>{try{const det=new BarcodeDetecto
   scanTimer=setInterval(async()=>{try{const r=await det.detect(v);if(r[0]){const ok=checkIn(r[0].rawValue);if(ok)stopScan()}}catch{}},400)}catch{$('ciMsg').textContent='The camera could not start. Type the member ID instead.';stopScan()}});
 
 /* ---------- ID card ---------- */
-function renderSelects(){const opts=members.length?[...members].sort((a,b)=>String(a.code).localeCompare(String(b.code))).map(m=>`<option value="${esc(m.id)}">${esc(m.code)} · ${esc(m.name)}</option>`).join(''):'<option value="">No members yet</option>';
-  ['cardSel','calSel'].forEach(id=>{const s=$(id),cur=s.value;s.innerHTML=opts;if(members.some(m=>m.id===cur))s.value=cur});drawCard()}
+function memberOptions(activeOnly){return[...members].filter(m=>!activeOnly||!m.inactive).sort((a,b)=>!!a.inactive-!!b.inactive||String(a.code).localeCompare(String(b.code))).map(m=>`<option value="${esc(m.id)}">${esc(m.code)} · ${esc(m.name)}${m.inactive?' (inactive)':''}</option>`).join('')}
+function renderSelects(){['cardSel','calSel'].forEach(id=>{const s=$(id),cur=s.value;s.innerHTML=memberOptions(id==='cardSel')||'<option value="">No members yet</option>';if([...s.options].some(o=>o.value===cur))s.value=cur});drawCard()}
 $('cardSel').addEventListener('change',drawCard);
 function fit(ctx,text,max,size,font){let s=size;do{ctx.font=font.replace('#',s)}while(ctx.measureText(text).width>max&&--s>12);return s}
 const LOGO=new Image();LOGO.onload=()=>drawCard();LOGO.src='logo.jpg';
@@ -633,21 +697,63 @@ function saveBlob(blob,name){const u=URL.createObjectURL(blob);const a=document.
 $('dlCard').addEventListener('click',()=>{const m=byId($('cardSel').value);if(!m){$('cardMsg').textContent='Add a member first.';return}
   $('card').toBlob(b=>{saveBlob(b,((m.code||'card')+'-'+m.name).replace(/[^\w-]+/g,'_')+'.png');$('cardMsg').textContent='Card downloaded.'},'image/png')});
 
-/* ---------- backup ---------- */
-const BKEY='pcs_last_backup';
-function backupBlob(){return new Blob([JSON.stringify({app:'pcs',version:3,saved:new Date().toISOString(),members},null,2)],{type:'application/json'})}
-const backupName=()=>'pcs-members-'+todayStr()+'.json';
-function markBackup(){try{localStorage.setItem(BKEY,todayStr())}catch{}renderNag()}
+/* ---------- download and upload data (Excel) ---------- */
+// The Excel parts are fetched the first time the desk needs them, never for visitors.
+const LOADS={};
+const need=(src,name)=>window[name]?Promise.resolve():LOADS[src]||=new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete LOADS[src];s.remove();bad(new Error('load'))};document.head.append(s)});
+const excel=()=>Promise.all([need('vendor/exceljs.min.js','ExcelJS'),need('desk-data.js','DeskData')]);
+const BKEY='pcs_last_backup',XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const people=(n,w='member')=>n+' '+w+(n===1?'':'s');
+async function dataFile(){await excel();return new File([await DeskData.build(ExcelJS,members)],'pcs-members-'+todayStr()+'.xlsx',{type:XLSX})}
+function markSaved(){try{localStorage.setItem(BKEY,todayStr())}catch{}renderNag()}
 function renderNag(){let last=null;try{last=localStorage.getItem(BKEY)}catch{}const days=last?between(last,todayStr()):null;const show=members.length>0&&(days===null||days>7);
-  $('bkNag').hidden=!show;if(show)$('bkNagText').textContent=last?'Last backup was '+days+' days ago':'No backup yet';}
-async function driveBackup(msgEl){const file=new File([backupBlob()],backupName(),{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Planet of Combat Sports backup'});markBackup();msgEl.textContent='Backup shared. If you picked Drive, it is saved there.'}catch(e){if(e&&e.name==='AbortError')msgEl.textContent='Backup not saved.';else{saveBlob(file,file.name);markBackup();msgEl.textContent='Sharing did not work here, so the backup was downloaded instead. Upload it to Drive from your Downloads.'}}}
-  else{saveBlob(file,file.name);markBackup();msgEl.textContent='This browser cannot share files, so the backup was downloaded. Upload it to Drive from your Downloads.'}}
-$('driveBtn').addEventListener('click',()=>driveBackup($('bMsg')));
-$('bkNagBtn').addEventListener('click',()=>driveBackup($('feeMsg')));
-$('exportBtn').addEventListener('click',()=>{saveBlob(backupBlob(),backupName());markBackup();$('bMsg').textContent='Backup downloaded with '+members.length+' member'+(members.length===1?'':'s')+'.'});
-$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());const list=Array.isArray(d)?d:d.members;if(!Array.isArray(list))throw 0;
-  const map=new Map(members.map(m=>[m.id,m]));list.forEach(m=>{if(m&&m.id&&m.name)map.set(String(m.id),norm(m))});members=[...map.values()];save();list.forEach(m=>m&&m.id&&markDirty(String(m.id)));$('bMsg').textContent='Restored. You now have '+members.length+' members.'}catch{$('bMsg').textContent='That file could not be read as a backup.'}e.target.value=''});
+  $('bkNag').hidden=!show;if(show){$('bkNagText').textContent=last?'You last downloaded your data '+days+' days ago':'You have not downloaded your data yet';if(TOKEN&&unlocked())excel().catch(()=>{})}}
+const noFile="The Excel file could not be made. Check the internet connection and try again.";
+async function driveSave(){$('bMsg').textContent='Making the Excel file…';let file;try{file=await dataFile()}catch{$('bMsg').textContent=noFile;return}
+  const down=why=>{saveBlob(file,file.name);markSaved();$('bMsg').textContent=why+' so the file was downloaded. In the Drive app, tap +, then Upload, and pick it from Downloads.'};
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Planet of Combat Sports data'});markSaved();$('bMsg').textContent='File shared. If you picked Drive, it is saved there.'}catch(e){if(e&&e.name==='AbortError')$('bMsg').textContent='File not saved.';else down('Sharing did not work here,')}}
+  else down('This browser cannot send Excel files to other apps,')}
+$('driveBtn').addEventListener('click',driveSave);
+$('bkNagBtn').addEventListener('click',()=>{showTab('data');driveSave()});
+$('exportBtn').addEventListener('click',async()=>{$('bMsg').textContent='Making the Excel file…';try{const f=await dataFile();saveBlob(f,f.name);markSaved();$('bMsg').textContent='Downloaded, with '+people(members.length)+'.'}catch{$('bMsg').textContent=noFile}});
+
+let upFile=null;// { file: what was read, plan, key }
+const upMsg=t=>{$('uMsg').textContent=t};
+function closeUp(){upFile=null;$('upBox').hidden=true;$('upBox').innerHTML=''}
+// Sends anything still waiting on this device, then reads the latest members.
+async function latest(){if(!TOKEN)return false;if(!CLOUD&&!await loadCloud())return false;await pushDirty();if(DIRTY.size)return false;return loadCloud()}
+const offline="The desk can't be reached, so nothing was changed. Check the internet connection and try again.";
+function makePlan(file){const plan=DeskData.plan(file,{members,disc:DISC,feeFor,today:todayStr()});return{file,plan,key:JSON.stringify([...plan.updates,...plan.adds])}}
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;closeUp();
+  if(/\.json$/i.test(f.name)){upMsg('That is an old backup file. Upload data takes Excel files now, so use one from Download data.');return}
+  if(!/\.xlsx$/i.test(f.name)){upMsg('Pick an Excel file that ends in .xlsx. In Excel or Google Sheets, you can save or download other files in that form.');return}
+  if(f.size>2e7){upMsg('That file is too big. Use one from Download data.');return}
+  upMsg('Reading the file…');
+  try{await excel()}catch{upMsg(offline);return}
+  let file;try{file=await DeskData.read(ExcelJS,await f.arrayBuffer())}catch(err){upMsg(err instanceof DeskData.Bad?err.message:'That file could not be read. Use one from Download data.');return}
+  if(!await latest()){upMsg(offline);return}
+  upFile=makePlan(file);upMsg('');showPlan()});
+const rowsText=a=>a.length===1?'row '+a[0]:'rows '+a.slice(0,8).join(', ')+(a.length>8?' and '+(a.length-8)+' more':'');
+const listed=(a,f,max=100)=>'<ul>'+a.slice(0,max).map(x=>'<li>'+f(x)+'</li>').join('')+(a.length>max?`<li>and ${a.length-max} more</li>`:'')+'</ul>';
+const extras=i=>[i.newPays?people(i.newPays,'new payment'):'',i.visits.length?people(i.visits.length,'new visit'):'',i.freezes.length?people(i.freezes.length,'new pause'):''].filter(Boolean);
+function showPlan(){const {plan:p}=upFile,n=p.updates.length+p.adds.length,bad=p.problems.reduce((s,x)=>s+x.rows.length,0),names=p.updates.filter(i=>i.renamed);
+  $('upBox').hidden=false;$('upBox').innerHTML=`<h3>${n?'Check before saving':'Nothing to save'}</h3>
+  <p><b>${esc(people(p.updates.length))} will be updated and ${p.adds.length} added.</b> ${p.same?esc(people(p.same))+(p.same===1?' in the file already matches':' in the file already match')+' the desk.':''} ${bad?`<b style="color:var(--red2)">${esc(people(bad,'row'))} will be left out.</b>`:''}</p>
+  ${p.saved&&p.updates.length?`<p class="note">This file was downloaded on ${esc(p.saved)}. If a detail was changed in the desk after that, saving puts back what the file says. The list below shows each one.</p>`:''}
+  ${names.length?`<div class="warnbox"><b>Is this the same person?</b> The name is different for these IDs.${listed(names,i=>`${esc(i.code)}: ${esc(i.renamed[0])} in the desk, ${esc(i.renamed[1])} in the file`)}</div>`:''}
+  ${p.problems.length?`<div class="warnbox"><b>Left out, because something needs fixing</b>${listed(p.problems,x=>`${esc(x.sheet)}, ${esc(rowsText(x.rows))}: ${esc(x.why)}`)}Fix these in the file and upload it again. You can save the rest now.</div>`:''}
+  ${p.updates.length?`<b>Updated</b>${listed(p.updates,i=>`<b>${esc(i.code)} ${esc(i.name)}</b>: ${[...i.changes.map(([k,a,b])=>`${esc(k)} ${esc(a)} → ${esc(b)}`),...extras(i).map(esc)].join('; ')}`)}`:''}
+  ${p.adds.length?`<b>Added</b>${listed(p.adds,i=>`<b>${esc(i.code)} ${esc(i.name)}</b>${i.set.inactive?', inactive':''}${extras(i).length?': '+esc(extras(i).join('; ')):''}`)}`:''}
+  <div class="cta" style="margin-bottom:0">${n?`<button class="btn" type="button" id="upSave">Save ${esc(people(n))}</button>`:''}<button class="btn quiet" type="button" id="upNo">${n?'Cancel':'Close'}</button></div>`;
+  $('upNo').onclick=()=>{closeUp();upMsg(n?'Nothing was changed.':'')};if(n)$('upSave').onclick=saveUpload;$('upBox').scrollIntoView?.()}
+async function saveUpload(){const b=$('upSave');if(!upFile||b.disabled)return;b.disabled=$('upNo').disabled=true;upMsg('Saving…');
+  if(!await latest()){upMsg(offline);if($('upSave'))$('upSave').disabled=$('upNo').disabled=false;return}
+  const now=makePlan(upFile.file);if(now.key!==upFile.key){upFile=now;upMsg('Something changed in the desk in the meantime. Check the new list, then save.');showPlan();return}
+  const list=[...now.plan.updates,...now.plan.adds.map(i=>({...i,id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)}))].map(DeskData.toSend);let up=0,add=0,failed=false;
+  while(list.length){const part=[];let size=0;while(list.length&&part.length<40&&(size+=JSON.stringify(list[0]).length)<1e6||!part.length)part.push(list.shift());
+    try{const r=await api('upload',{items:part});up+=r.updated;add+=r.added}catch{failed=true;break}}
+  closeUp();await loadCloud();const did=people(up)+' updated and '+add+' added';
+  upMsg(failed?(up+add?'Only part of it was saved: '+did+'. Upload the same file again to finish.':'Could not save, so nothing was changed. Check the internet connection and try again.'):'Saved. '+did+'.')}
 
 /* ---------- desk passcode ---------- */
 const UKEY='pcs_unlocked';try{TOKEN=sessionStorage.getItem('pcs_token')}catch{}
@@ -743,7 +849,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden||location.p
   renderSchedule();fetch('/api/site',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok)useSite(j.site)}).catch(()=>{})});
 
 /* ---------- tabs + boot ---------- */
-function showTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='cards')drawCard();if(t==='site'){if(siteReady)fillForms();loadSite()}if(t!=='attend')stopScan()}
+function showTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='cards')drawCard();if(t==='data'){excel().catch(()=>{});if(!upFile&&!pushing)loadCloud()}if(t==='receipts')renderReceipts();if(t==='site'){if(siteReady)fillForms();loadSite()}if(t!=='attend')stopScan()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 renderPublic();resetForm();members=load();refresh();
 window.SAVED?.then(gotSite);

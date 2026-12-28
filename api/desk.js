@@ -1,6 +1,7 @@
 // Owner's desk data API. Every call needs the token from /api/check-pin.
 const { readBody, tokenOk, dbConfigured, db } = require('./_lib/server');
 const { SITE_ID, Check, readForDesk, saveSection } = require('./_lib/site');
+const { saveUpload, BadUpload } = require('./_lib/upload');
 
 const idOk = (v) => typeof v === 'string' && /^[\w-]{1,80}$/.test(v);
 const cleanMember = (m) => {
@@ -27,9 +28,12 @@ module.exports = async (req, res) => {
       await db('members?on_conflict=id', { method: 'POST', prefer: 'resolution=merge-duplicates', body: { id: m.id, status: 'active', data: m, updated_at: now } });
       res.status(200).json({ ok: true });
     } else if (b.action === 'delete') {
+      // Only a sign-up that was never approved can be deleted. Members are deactivated instead, and kept.
       if (!idOk(b.id)) { res.status(400).json({ ok: false, error: 'id' }); return; }
-      await db('members?id=eq.' + encodeURIComponent(b.id), { method: 'DELETE' });
+      await db('members?status=eq.pending&id=eq.' + encodeURIComponent(b.id), { method: 'DELETE' });
       res.status(200).json({ ok: true });
+    } else if (b.action === 'upload') {
+      res.status(200).json({ ok: true, ...(await saveUpload(b.items)) });
     } else if (b.action === 'import') {
       const list = Array.isArray(b.members) ? b.members.slice(0, 2000).map(cleanMember).filter(Boolean) : [];
       for (let i = 0; i < list.length; i += 200) {
@@ -48,6 +52,7 @@ module.exports = async (req, res) => {
     }
   } catch (e) {
     if (e instanceof Check) { res.status(400).json({ ok: false, error: 'check', message: e.message }); return; }
+    if (e instanceof BadUpload) { res.status(400).json({ ok: false, error: 'upload' }); return; }
     console.error('desk failed', b.action, e.message, e.detail);
     res.status(500).json({ ok: false, error: 'server' });
   }
