@@ -70,7 +70,7 @@ function screenSwitch(g) {
   const KEY = 'pcs-film', box = $('#gym').parentElement, v = document.createElement('video'); if (!v.canPlayType('video/mp4; codecs="avc1.4d401f"')) return;
   let kept = null, asked = false, ready = false; try { kept = localStorage.getItem(KEY); } catch {}
   v.muted = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto'; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.className = 'film';
-  const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'tvsw'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', 'Play the video on the gym screen'); sw.innerHTML = '<b></b>'; sw.style.visibility = 'hidden';
+  const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'tvsw'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', 'Play the video on the gym screen'); sw.style.visibility = 'hidden';
   const say = (on, busy = false) => { tv.on = on; sw.setAttribute('aria-checked', on); sw.setAttribute('aria-busy', busy); };
   const get = () => { if (asked) return; asked = true; if (tv.on) say(true, true);
     fetch(new URL(phone ? 'win_s.mp4' : 'win.mp4', import.meta.url)).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { v.src = URL.createObjectURL(b); $('#gym').after(v); ready = true; g.screen.load(v); if (tv.on) say(true); }).catch(() => { asked = false; g.screen.auto(false); say(false); }); };
@@ -81,18 +81,20 @@ function screenSwitch(g) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 830; const paint = () => slide(c, page.dataset.handle);
     Promise.all(['800 120px Saira', '700 60px Manrope'].map(f => document.fonts.load(f))).catch(() => {}).then(() => { paint(); g.screen.card(c); });
     // the first moment of the slide still counts as a tap on the film, so stopping it never opens another page
-    g.screen.slide = on => { shown = on; if (on) open = performance.now() + 1200; else { shut = performance.now() + 700; if (document.activeElement === link) sw.focus({ preventScroll: true }); link.hidden = true; } };
-    g.screen.stay = () => !link.hidden && link.matches(':hover,:focus');
+    g.screen.slide = on => { clearTimeout(open); shown = false; if (on) open = setTimeout(() => { shown = true; tv?.place(); }, 350); else { shut = performance.now() + 500; if (document.activeElement === link) sw.focus({ preventScroll: true }); link.hidden = true; } };
+    // the slide waits for a press that has already begun, and for a reader on the keyboard
+    let press = 0; link.addEventListener('pointerdown', () => { press = performance.now() + 1500; }); for (const e of ['click', 'pointercancel']) link.addEventListener(e, () => { press = 0; });
+    g.screen.stay = () => !link.hidden && (performance.now() < press || link.matches(':focus-visible'));
   }
   v.addEventListener('error', () => { g.screen.auto(false); sw.hidden = true; root.classList.remove('ontv'); tv = null; });
   const rect = () => { const q = g.screen.rect(), b = box.getBoundingClientRect(); return q && { l: b.left + q.l * b.width, r: b.left + q.r * b.width, t: b.top + q.t * b.height, b: b.top + q.b * b.height }; };
   tv = { on: false, hit(x, y) { const q = rect(); return !!q && x > q.l - 4 && x < q.r + 10 && y > q.t - 4 && y < q.b + 14; },
     set(on, tapped) { if (tapped && performance.now() < shut) return; say(on, on && asked && !ready); g.screen.auto(on, on); if (on) get(); try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch {} },
-    // the keyboard's button lies over the screen, with a small play mark on its corner that steps aside for the page
+    // the keyboard's button lies over the screen, unseen until it has the focus
     place() { const q = rect(), W = innerWidth, H = innerHeight, busy = () => [...$$('.top,.slab,.ground,.idcard,.notices,.lead > *')].map(e => e.getBoundingClientRect()).filter(o => o.width && o.bottom > 0 && o.top < H);
       const all = q ? busy() : [], over = (l, t, r, b) => all.some(o => l < o.right && r > o.left && t < o.bottom && b > o.top), x = q && (q.l + q.r) / 2, y = q && (q.t + q.b) / 2, at = !!q && x > 0 && x < W && y > 0 && y < H && !over(x - 4, y - 4, x + 4, y + 4);
-      if (at) { sw.style.transform = `translate(${q.l.toFixed(1)}px,${q.t.toFixed(1)}px)`; sw.style.width = (q.r - q.l).toFixed(1) + 'px'; sw.style.height = (q.b - q.t).toFixed(1) + 'px'; sw.firstChild.hidden = q.r > W || over(q.r - 22, q.b - 14, q.r + 6, q.b + 10); }
-      if (link.href) { const up = shown && !!q && performance.now() > open; if (link.hidden === up) link.hidden = !up; if (up) { link.style.transform = `translate(${q.l.toFixed(1)}px,${q.t.toFixed(1)}px)`; link.style.width = (q.r - q.l).toFixed(1) + 'px'; link.style.height = (q.b - q.t).toFixed(1) + 'px'; } }
+      if (at) { sw.style.transform = `translate(${q.l.toFixed(1)}px,${q.t.toFixed(1)}px)`; sw.style.width = (q.r - q.l).toFixed(1) + 'px'; sw.style.height = (q.b - q.t).toFixed(1) + 'px'; }
+      if (link.href) { const up = shown && !!q; if (link.hidden === up) link.hidden = !up; if (up) { link.style.transform = `translate(${q.l.toFixed(1)}px,${q.t.toFixed(1)}px)`; link.style.width = (q.r - q.l).toFixed(1) + 'px'; link.style.height = (q.b - q.t).toFixed(1) + 'px'; } }
       sw.style.visibility = at ? '' : 'hidden'; } };
   g.screen.blocked = () => say(false); g.screen.playing = () => { if (tv?.on) say(true); };
   sw.onclick = () => tv?.set(!tv.on); $('#siteView').append(sw, link); say(false);

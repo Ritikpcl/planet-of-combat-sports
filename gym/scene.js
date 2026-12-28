@@ -75,11 +75,11 @@ export async function createScene({ canvas, load, high = true, still = false, on
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.556), new THREE.MeshBasicMaterial({ map: logoT, color: new THREE.Color(1.5, 1.5, 1.5), fog: false })), frame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.636, .09), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: .45, metalness: .4 }));
     logo.position.z = .001; frame.position.z = -.046; sign.add(frame, logo); sign.position.z = -6.05; scene.add(sign);
     // the board is a screen too: it can play a short film between showings of the logo
-    let film = null, pic = null, card = null, st = 'logo', t = 0, hold = 5, auto = false, turn = 0; const c0 = 1.5;
+    let film = null, pic = null, card = null, st = 'logo', t = 0, hold = 5, auto = false, turn = 0, since = 0; const c0 = 1.5;
     const back = () => { turn++; st = 'in'; t = 0; if (pic) pic.visible = false; if (card) card.visible = false; logo.visible = true; };
     // some browsers refuse to start a film until a tap; then the logo stays and the page is told
     const run = () => { const me = ++turn; st = 'wait'; t = 0; film.currentTime = 0; film.play().then(() => { if (me !== turn) return; st = 'film'; t = 0; logo.visible = false; pic.visible = true; screen.playing?.(); }).catch(() => { if (me !== turn) return; back(); auto = false; screen.blocked?.(); }); };
-    screen.load = v => { film = v; const T = new THREE.VideoTexture(v); T.colorSpace = THREE.SRGBColorSpace; pic = new THREE.Mesh(logo.geometry, new THREE.MeshBasicMaterial({ map: T, toneMapped: false, fog: false, color: new THREE.Color(.92, .92, .92) })); pic.position.z = .002; pic.visible = false; sign.add(pic); v.addEventListener('ended', () => { if (st !== 'film') return; if (!card) return back(); st = 'card'; t = 0; card.material.opacity = 0; card.visible = true; screen.slide?.(true); }); };
+    screen.load = v => { film = v; const T = new THREE.VideoTexture(v); T.colorSpace = THREE.SRGBColorSpace; pic = new THREE.Mesh(logo.geometry, new THREE.MeshBasicMaterial({ map: T, toneMapped: false, fog: false, color: new THREE.Color(.92, .92, .92) })); pic.position.z = .002; pic.visible = false; sign.add(pic); v.addEventListener('ended', () => { if (st !== 'film') return; if (!card) return back(); st = 'card'; t = 0; since = performance.now(); card.material.opacity = 0; card.visible = true; screen.slide?.(true); }); };
     // a last slide after the film, drawn by the page; it stays while someone is on its link
     screen.card = canvas => { const T = new THREE.CanvasTexture(canvas); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = aniso; card = new THREE.Mesh(logo.geometry, new THREE.MeshBasicMaterial({ map: T, toneMapped: false, fog: false, transparent: true })); card.position.z = .004; card.visible = false; sign.add(card); };
     // off: the logo stays. on: the film plays between showings of the logo, straight away when a visitor asks
@@ -89,7 +89,7 @@ export async function createScene({ canvas, load, high = true, still = false, on
       if (st === 'logo') { if (auto && film && t > hold) { st = 'out'; t = 0; } }
       else if (st === 'out') { logo.material.color.setScalar(c0 * Math.max(0, 1 - t / .35)); if (t > .4) run(); }
       else if (st === 'film') { if (film.paused && !film.ended) { t = 0; film.play().catch(() => {}); } else if (t > 40) back(); }
-      else if (st === 'card') { card.material.opacity = Math.min(1, t / .3); if (t > .3) pic.visible = false; if (t > 6 && (t > 25 || !screen.stay?.())) { screen.slide?.(false); back(); } }
+      else if (st === 'card') { const on = (performance.now() - since) / 1000; card.material.opacity = Math.min(1, on / .15); if (on > .15) pic.visible = false; if (on > 2 && (on > 12 || !screen.stay?.())) { screen.slide?.(false); back(); } }
       else if (st === 'in') { logo.material.color.setScalar(c0 * Math.min(1, t / .4)); if (t > .4) { st = 'logo'; t = 0; hold = 6; } } };
     // where the screen is in the picture, from 0 to 1, or nothing when it's behind the camera
     const corner = new THREE.Vector3();
@@ -194,7 +194,7 @@ export async function createScene({ canvas, load, high = true, still = false, on
   Object.values(wl).forEach(g => sign3.add(g)); scene.add(sign3);
 
   // ---- camera: one path through the gym, steered by the scroll
-  let W = 1, Hh = 1, tall = false, flash = 0, prog = 0, want = 0, yaw = 0, yawT = 0, pit = 0, pitT = 0, view = 'home', px = 0, py = 0;
+  let W = 1, Hh = 1, tall = false, flash = 0, prog = 0, want = 0, yaw = 0, yawT = 0, pit = 0, pitT = 0, view = 'home', px = 0, py = 0, nameX = 0;
   // [azimuth, height, distance, look x, look y, look z, lens]
   const WIDE = { home: [.10, .78, 4.0, -.66, 1.10, 0, 30], schedule: [-.62, 1.25, 4.5, .92, 1.06, 0, 30], fees: [.22, .85, 5.0, -.98, .98, 0, 30], join: [.95, 1.75, 5.6, 1.35, 1.05, 0, 30], contact: [0, 1.15, 5.5, 0, 1.75, -1.2, 38] };
   const TALL = { home: [.08, .80, 4.7, .19, .92, 0, 34], schedule: [-.55, 1.15, 5.6, 0, .55, 0, 34], fees: [.02, .85, 6.0, .04, .50, 0, 34], join: [.8, 1.6, 6.2, 0, .5, 0, 34], contact: [0, 1.1, 5.7, 0, 1.45, -1.2, 42] };
@@ -206,6 +206,8 @@ export async function createScene({ canvas, load, high = true, still = false, on
     // the look point stays beside the fighter as the camera goes round him
     const c = Math.cos(az), s = Math.sin(az), lx = K[3] * c + K[5] * s, lz = -K[3] * s + K[5] * c;
     camera.position.set(s * d + lx * .35, clamp(y, .28, 3.1), c * d + lz * .35); camera.lookAt(lx, K[4], lz); if (camera.fov !== K[6]) { camera.fov = K[6]; camera.updateProjectionMatrix(); }
+    // on a phone the name fills the width, so it drifts along with the view instead of out of it
+    if (tall) sign3.position.x = nameX - 1.35 * Math.sin(clamp(az - K[0], -.14, .14)) * (1 - Math.min(1, prog));
     sign3.visible = prog < .97; const SP = tall ? [signHome, signHome, signHome, SIGN, SIGN] : [signHome, SIGN_OUT, SIGN, SIGN_LOW, SIGN], S0 = SP[i], S1 = SP[i + 1]; sign.position.x = mix(S0.x, S1.x, t); sign.position.y = mix(S0.y, S1.y, t); sign.scale.setScalar(mix(S0.s, S1.s, t));
   }
   // Stand the letters where the page leaves room for them, with the fighter beside or below, never in front.
@@ -219,9 +221,9 @@ export async function createScene({ canvas, load, high = true, still = false, on
     sign3.rotation.y = tall ? .02 : .09; aim();
     const yTop = 1 - 2 * room.top;
     const place = () => {
-      const l = atPlane(tall ? -.94 : Math.max(room.left ?? -.915, -1.8 / asp), yTop, Z), x0 = l.x, y0 = l.y, x1 = atPlane(tall ? .94 : .235, yTop, Z).x, y1 = atPlane(0, 1 - 2 * room.bottom, Z).y;
+      const l = atPlane(tall ? -.92 : Math.max(room.left ?? -.915, -1.8 / asp), yTop, Z), x0 = l.x, y0 = l.y, x1 = atPlane(tall ? .92 : .235, yTop, Z).x, y1 = atPlane(0, 1 - 2 * room.bottom, Z).y;
       let s = (x1 - x0) / SPAN; if (!tall) s = Math.min(s, (y0 - y1) / (CAP * lines)); const w = s * SPAN;
-      sign3.position.set(x0 + w / 2 + (tall ? (x1 - x0 - w) / 2 : 0), y0 - CAP * lines * s, Z);
+      nameX = x0 + w / 2 + (tall ? (x1 - x0 - w) / 2 : 0); sign3.position.set(nameX, y0 - CAP * lines * s, Z);
       [C, O, N].forEach(g => g.scale.setScalar(s)); N.scale.setScalar(s * .38); O.position.set(0, 0, 0); C.position.set(0, CAP * 1.09 * s, 0); N.position.set(tall ? 0 : -w / 2 + .38 * s * 7.77 * CAP / 2, CAP * 2.20 * s, 0); return s; };
     place();
     if (tall) for (let i = 0; i < 6; i++) { // lower him until his head clears the last line
