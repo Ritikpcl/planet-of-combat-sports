@@ -28,7 +28,7 @@ Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visit
   - *Weekly schedule*: add, change or remove classes. The first save removes the "sample timings" note.
   - *Fee amounts*: apply to the site and to members added from then on. Existing members keep the fee saved on their own record.
   - *Contact details*: up to three phone numbers, address and opening hours. ID cards, receipts and the WhatsApp and call buttons use them too.
-- **Download data**: an Excel file (.xlsx) with the sheets Members, Payments, Attendance, Pauses and Read me. *Save data to Google Drive* opens the phone's share sheet with the file (browsers that can't share Excel files, such as Chrome, download it instead). The desk shows a reminder when the last download is more than 7 days old. Photos and site details are not in the file.
+- **Download data**: an Excel file (.xlsx) with the sheets Members, Payments, Attendance, Pauses and Read me. The desk shows a reminder when the last download is more than 7 days old. Photos and site details are not in the file.
 - **Upload data**: takes the same Excel file back.
   - Members are matched by Member ID (`PCS-0001`) and get what the file says. A new ID adds a member. Members who aren't in the file stay as they are.
   - An empty box or a missing column keeps what is saved. Photos always stay.

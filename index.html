@@ -228,7 +228,7 @@ s{opacity:.65}.offtag{color:var(--red2);font-weight:700;font-size:14px;white-spa
   </div>
   <div id="deskBody" hidden>
   <div class="cta" style="margin-top:0"><button class="btn sm quiet" type="button" id="lockBtn">Lock desk</button></div>
-  <div class="rrow" id="bkNag" hidden><div class="who"><b id="bkNagText">Time to download your data</b><br><small>Keep a copy of your members in Google Drive.</small></div><button class="btn sm" type="button" id="bkNagBtn">Save data to Google Drive</button></div>
+  <div class="rrow" id="bkNag" hidden><div class="who"><b id="bkNagText">Time to download your data</b><br><small>Keep a recent copy of your members.</small></div><button class="btn sm" type="button" id="bkNagBtn">Download data</button></div>
   <div class="tabs" role="tablist">
     <button role="tab" data-t="fees" aria-selected="true">Fees</button>
     <button role="tab" data-t="receipts" aria-selected="false">Receipts</button>
@@ -348,7 +348,7 @@ s{opacity:.65}.offtag{color:var(--red2);font-weight:700;font-size:14px;white-spa
 
   <div data-p="data" hidden>
     <div class="panel"><h3>Download data</h3><p class="note">An Excel file with your members, payments, attendance and pauses. Download one now and then, and after big changes. Photos stay in the desk and are not in the file.</p>
-      <div class="cta" style="margin-bottom:0"><button class="btn" type="button" id="exportBtn">Download data</button><button class="btn quiet" type="button" id="driveBtn">Save data to Google Drive</button></div>
+      <div class="cta" style="margin-bottom:0"><button class="btn" type="button" id="exportBtn">Download data</button></div>
       <p class="msg" id="bMsg" role="status"></p></div>
     <div class="panel" style="margin-top:16px"><h3>Upload data</h3>
       <p class="note">Change the downloaded Excel file, then pick it here. You see what will change before anything is saved.</p>
@@ -707,15 +707,11 @@ const people=(n,w='member')=>n+' '+w+(n===1?'':'s');
 async function dataFile(){await excel();return new File([await DeskData.build(ExcelJS,members)],'pcs-members-'+todayStr()+'.xlsx',{type:XLSX})}
 function markSaved(){try{localStorage.setItem(BKEY,todayStr())}catch{}renderNag()}
 function renderNag(){let last=null;try{last=localStorage.getItem(BKEY)}catch{}const days=last?between(last,todayStr()):null;const show=members.length>0&&(days===null||days>7);
-  $('bkNag').hidden=!show;if(show){$('bkNagText').textContent=last?'You last downloaded your data '+days+' days ago':'You have not downloaded your data yet';if(TOKEN&&unlocked())excel().catch(()=>{})}}
+  $('bkNag').hidden=!show;if(show)$('bkNagText').textContent=last?'You last downloaded your data '+days+' days ago':'You have not downloaded your data yet'}
 const noFile="The Excel file could not be made. Check the internet connection and try again.";
-async function driveSave(){$('bMsg').textContent='Making the Excel file…';let file;try{file=await dataFile()}catch{$('bMsg').textContent=noFile;return}
-  const down=why=>{saveBlob(file,file.name);markSaved();$('bMsg').textContent=why+' so the file was downloaded. In the Drive app, tap +, then Upload, and pick it from Downloads.'};
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Planet of Combat Sports data'});markSaved();$('bMsg').textContent='File shared. If you picked Drive, it is saved there.'}catch(e){if(e&&e.name==='AbortError')$('bMsg').textContent='File not saved.';else down('Sharing did not work here,')}}
-  else down('This browser cannot send Excel files to other apps,')}
-$('driveBtn').addEventListener('click',driveSave);
-$('bkNagBtn').addEventListener('click',()=>{showTab('data');driveSave()});
-$('exportBtn').addEventListener('click',async()=>{$('bMsg').textContent='Making the Excel file…';try{const f=await dataFile();saveBlob(f,f.name);markSaved();$('bMsg').textContent='Downloaded, with '+people(members.length)+'.'}catch{$('bMsg').textContent=noFile}});
+async function downloadData(){$('bMsg').textContent='Making the Excel file…';try{const f=await dataFile();saveBlob(f,f.name);markSaved();$('bMsg').textContent='Downloaded, with '+people(members.length)+'.'}catch{$('bMsg').textContent=noFile}}
+$('exportBtn').addEventListener('click',downloadData);
+$('bkNagBtn').addEventListener('click',()=>{showTab('data');downloadData()});
 
 let upFile=null;// { file: what was read, plan, key }
 const upMsg=t=>{$('uMsg').textContent=t};
