@@ -247,7 +247,7 @@ setView(location.hash==='#desk');
 <section id="location" class="end">
   <div class="ground">
     <div><h2>Find the academy</h2><p class="addr" id="addrBig">Address to be added</p><p id="hoursText"></p><a class="btn line" id="maplink" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden>Open in Google Maps</a></div>
-    <div id="contact"><h3>Call or WhatsApp</h3><div class="nums" id="phones"><span class="phone">Number to be added</span></div><a class="btn line" id="askBtn" href="#contact" hidden>Ask a question on WhatsApp</a><p class="fine">Ask about trial classes, timings, fees, or a plan pause.</p></div>
+    <div id="contact"><h3>Call or WhatsApp</h3><div class="nums" id="phones"><span class="phone">Number to be added</span></div><a class="btn line" id="askBtn" href="#contact" hidden>Ask a question on WhatsApp</a><p class="fine">Ask about trial classes, timings, fees, or a plan pause.</p><a class="btn line" id="instaLink" target="_blank" rel="noopener" hidden>Follow us on Instagram</a></div>
     <footer class="foot"><span class="aname">Planet of Combat Sports</span><a href="#desk">Owner's desk</a></footer>
 </div>
   </div>
@@ -493,6 +493,7 @@ function renderPublic(){
   document.querySelectorAll('.phfirst').forEach(e=>e.textContent=NUMS[0]||'number to be added');
   document.querySelectorAll('.phlink').forEach(a=>{a.href=NUMS[0]?'tel:'+NUMS[0].replace(/[^\d+]/g,''):'#contact'});
   $('phones').innerHTML=NUMS.length?NUMS.map(n=>`<a class="phone" href="tel:${esc(n.replace(/[^\d+]/g,''))}">${esc(n)}</a>`).join(''):'<span class="phone">Number to be added</span>';
+  const ig=(window.SITE.instagram||'').replace(/[^\w.]/g,'');if(ig){$('instaLink').hidden=false;$('instaLink').dataset.handle=ig;$('instaLink').href='https://www.instagram.com/'+ig}
   if(NUMS[0]){$('askBtn').hidden=false;$('askBtn').href='https://wa.me/'+waNum(NUMS[0])+'?text='+encodeURIComponent('Hi, I have a question about '+name+'.')}
   const addr=S.address||'Address to be added';
   $('addrBig').textContent=addr;

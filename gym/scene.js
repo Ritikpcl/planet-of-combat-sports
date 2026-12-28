@@ -70,20 +70,30 @@ export async function createScene({ canvas, load, high = true, still = false, on
   scene.add(new THREE.Mesh(gym.wire.g, new THREE.MeshBasicMaterial({ color: new THREE.Color(.075, .076, .08), side: THREE.DoubleSide })));
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.2), new THREE.MeshBasicMaterial({ map: glowT, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .8, fog: false })); glow.rotation.x = Math.PI / 2; glow.position.set(0, 3.93, 0); scene.add(glow);
   // the academy's logo, a board on the back wall: beside the fighter in the first view, over him in the later ones
-  let playScreen, screenTick, screenPause;
+  const screen = {};
   const sign = new THREE.Group(), SIGN = { x: 0, y: 2.98, s: 1 }, signHome = { ...SIGN }, SIGN_OUT = { x: -2.2, y: 2.98, s: 1 }, SIGN_LOW = { x: 0, y: 1.45, s: .9 }; {
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 1.556), new THREE.MeshBasicMaterial({ map: logoT, color: new THREE.Color(1.5, 1.5, 1.5), fog: false })), frame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.636, .09), new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: .45, metalness: .4 }));
     logo.position.z = .001; frame.position.z = -.046; sign.add(frame, logo); sign.position.z = -6.05; scene.add(sign);
     // the board is a screen too: it can play a short film between showings of the logo
-    let film = null, pic = null, st = 'logo', t = 0, hold = 5; const c0 = 1.5;
-    const back = () => { st = 'in'; t = 0; if (pic) pic.visible = false; logo.visible = true; };
-    playScreen = v => { film = v; const T = new THREE.VideoTexture(v); T.colorSpace = THREE.SRGBColorSpace; pic = new THREE.Mesh(logo.geometry, new THREE.MeshBasicMaterial({ map: T, toneMapped: false, fog: false, color: new THREE.Color(.92, .92, .92) })); pic.position.z = .002; pic.visible = false; sign.add(pic); v.addEventListener('ended', back); v.addEventListener('error', () => { back(); film = null; }); };
-    screenTick = dt => { if (!film && st === 'logo') return; t += dt;
-      if (st === 'logo' && t > hold && film.readyState > 2) { st = 'out'; t = 0; }
-      else if (st === 'out') { logo.material.color.setScalar(c0 * Math.max(0, 1 - t / .35)); if (t > .4) { st = 'wait'; film.currentTime = 0; film.play().then(() => { st = 'film'; t = 0; logo.visible = false; pic.visible = true; }).catch(() => { back(); film = null; }); } }
-      else if (st === 'film') { if (film.paused && !film.ended) film.play().catch(back); if (t > 60) back(); }
+    let film = null, pic = null, card = null, st = 'logo', t = 0, hold = 5, auto = false, turn = 0; const c0 = 1.5;
+    const back = () => { turn++; st = 'in'; t = 0; if (pic) pic.visible = false; if (card) card.visible = false; logo.visible = true; };
+    // some browsers refuse to start a film until a tap; then the logo stays and the page is told
+    const run = () => { const me = ++turn; st = 'wait'; t = 0; film.currentTime = 0; film.play().then(() => { if (me !== turn) return; st = 'film'; t = 0; logo.visible = false; pic.visible = true; screen.playing?.(); }).catch(() => { if (me !== turn) return; back(); auto = false; screen.blocked?.(); }); };
+    screen.load = v => { film = v; const T = new THREE.VideoTexture(v); T.colorSpace = THREE.SRGBColorSpace; pic = new THREE.Mesh(logo.geometry, new THREE.MeshBasicMaterial({ map: T, toneMapped: false, fog: false, color: new THREE.Color(.92, .92, .92) })); pic.position.z = .002; pic.visible = false; sign.add(pic); v.addEventListener('ended', () => { if (st !== 'film') return; if (!card) return back(); st = 'card'; t = 0; card.material.opacity = 0; card.visible = true; screen.slide?.(true); }); };
+    // a last slide after the film, drawn by the page; it stays while someone is on its link
+    screen.card = canvas => { const T = new THREE.CanvasTexture(canvas); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = aniso; card = new THREE.Mesh(logo.geometry, new THREE.MeshBasicMaterial({ map: T, toneMapped: false, fog: false, transparent: true })); card.position.z = .004; card.visible = false; sign.add(card); };
+    // off: the logo stays. on: the film plays between showings of the logo, straight away when a visitor asks
+    screen.auto = (on, now) => { auto = on; if (!on) { film?.pause(); if (st === 'card') screen.slide?.(false); if (st !== 'logo' && st !== 'in') back(); } else if (now) { if (film) run(); else hold = 0; } };
+    screen.pause = () => { if (st === 'film') film.pause(); };
+    screen.tick = dt => { t += dt;
+      if (st === 'logo') { if (auto && film && t > hold) { st = 'out'; t = 0; } }
+      else if (st === 'out') { logo.material.color.setScalar(c0 * Math.max(0, 1 - t / .35)); if (t > .4) run(); }
+      else if (st === 'film') { if (film.paused && !film.ended) { t = 0; film.play().catch(() => {}); } else if (t > 40) back(); }
+      else if (st === 'card') { card.material.opacity = Math.min(1, t / .3); if (t > .3) pic.visible = false; if (t > 6 && (t > 25 || !screen.stay?.())) { screen.slide?.(false); back(); } }
       else if (st === 'in') { logo.material.color.setScalar(c0 * Math.min(1, t / .4)); if (t > .4) { st = 'logo'; t = 0; hold = 6; } } };
-    screenPause = () => { if (st === 'film') film.pause(); }; }
+    // where the screen is in the picture, from 0 to 1, or nothing when it's behind the camera
+    const corner = new THREE.Vector3();
+    screen.rect = () => { let l = 9, r = -9, top = 9, b = -9; sign.updateWorldMatrix(true, false); for (const [x, y] of [[-1, -.82], [1, -.82], [-1, .82], [1, .82]]) { corner.set(x, y, 0).applyMatrix4(sign.matrixWorld).project(camera); if (corner.z > 1) return null; l = Math.min(l, corner.x); r = Math.max(r, corner.x); top = Math.min(top, -corner.y); b = Math.max(b, -corner.y); } return { l: l / 2 + .5, r: r / 2 + .5, t: top / 2 + .5, b: b / 2 + .5 }; }; }
   // heavy bags hang and sway a little
   const time = { value: 0 }, BAGS = [[-3, -2.9], [-1.45, -4], [1.5, -4], [3.15, -3.1], [4.7, -1.7], [-4.2, 0]];
   { const g = gym.bags.g, p = g.attributes.position, a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { let b = 0, bd = 9; BAGS.forEach(([x, z], k) => { const d = Math.hypot(p.getX(i) - x, p.getZ(i) - z); if (d < bd) { bd = d; b = k; } }); a.set([BAGS[b][0], BAGS[b][1], b], i * 3); } g.setAttribute('pivot', new THREE.BufferAttribute(a, 3));
@@ -229,7 +239,7 @@ export async function createScene({ canvas, load, high = true, still = false, on
 
   let next = null;
   function update(dt) {
-    screenTick(dt); dt = Math.min(dt, .08); time.value += dt;
+    screen.tick(dt); dt = Math.min(dt, .08); time.value += dt;
     // when he changes sport the lights cut out for a moment
     if (flash > 0) { flash -= dt; if (next && flash < .24) { kit = next.kit; showKit(); base = next.base; play(next.clip, .001); if (next.at) cur.t = next.at; next = null; wait = next?.wait || 3.2; } }
     const f = flash > 0 ? (flash > .24 ? smooth((flash - .24) / .16) * .0 + .04 : (Math.sin(flash * 90) > 0 ? .9 : .35)) : 1; lamps.forEach((l, i) => { l.intensity = power[i] * f; }); scene.environmentIntensity = ENV * mix(.25, 1, f); ledMat.color.setRGB(9 * f, 9 * f, 9.4 * f); glow.material.opacity = .8 * f; const w = LIT * mix(.3, 1, f); wall.material.color.setRGB(w, w, w); floor.material.uniforms.uLit.value = w * FLOOR / LIT;
@@ -241,5 +251,5 @@ export async function createScene({ canvas, load, high = true, still = false, on
   async function setStyle(n) { if (n === style || !STYLE[n]) return; style = n; if (STYLE[n].kit !== 'box') await more(); if (style !== n) return; if (still) { kit = STYLE[n].kit; showKit(); base = STYLE[n].base; cur = { c: rig.clips[STYLE[n].clip], t: n === 'Kickboxing' ? .66 : 0, n: 'pose' }; old = null; pose(0); return; } next = STYLE[n]; flash = .4; }
   pose(0); onProgress(1);
   const again = () => { if (still || flash > 0) return; if (kit === 'box') { play(STYLE[style].clip, .12); wait = 3.5; } else { play(base, .25); } };
-  return { again, playScreen, screenPause, renderer, scene, camera, update, render, resize, more, setStyle, play, get style() { return style; }, scroll(p) { want = p; }, jump(p) { want = prog = p; }, orbit(dx, dy) { yawT = clamp(yawT - dx * .0062, -2.4, 2.4); pitT = clamp(pitT + dy * .0035, -.6, 1.7); }, settle() { yawT = 0; pitT = 0; }, point(x, y) { look.tx = x * .38; look.ty = -y * .16; }, freeze(n, t) { cur = { c: rig.clips[n], t, n: 'pose' }; old = null; pose(0); }, info: () => renderer.info.render };
+  return { again, screen, renderer, scene, camera, update, render, resize, more, setStyle, play, get style() { return style; }, scroll(p) { want = p; }, jump(p) { want = prog = p; }, orbit(dx, dy) { yawT = clamp(yawT - dx * .0062, -2.4, 2.4); pitT = clamp(pitT + dy * .0035, -.6, 1.7); }, settle() { yawT = 0; pitT = 0; }, point(x, y) { look.tx = x * .38; look.ty = -y * .16; }, freeze(n, t) { cur = { c: rig.clips[n], t, n: 'pose' }; old = null; pose(0); }, info: () => renderer.info.render };
 }

@@ -11,6 +11,7 @@ The public site stands in a 3D gym with a fighter who moves. Scrolling moves the
 - `scene.js`: the room, the fighter, his moves and the camera. `ui.js`: starts it and ties it to scroll, drag, fees and the join form. `style.css`: the public pages.
 - The rest are the packed models, textures and the three.js library, about 3 MB for a phone. A still picture shows first, and stays when 3D can't run. Visitors who ask for less motion get a scene that doesn't move by itself.
 - Everything on the page, the join form included, works without the 3D.
+- The screen on the gym wall shows the logo. A tap plays a short silent film (`win.mp4`, `win_s.mp4` for phones) between showings of the logo, ending on an Instagram slide; the next tap stops it. The page name is `instagram` in `config.js`.
 - The owner's desk has its own styles inside `index.html` and doesn't load the 3D.
 
 Credits: body and skin from MakeHuman (CC0), the head from the Microsoft Rocketbox avatar library (MIT, notice in `gym/lib/ROCKETBOX-LICENSE.txt`), three.js and meshoptimizer (MIT), Saira and Manrope (SIL Open Font License). The gym, gloves, shorts, moves and lettering were made for this site.

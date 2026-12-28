@@ -5,6 +5,7 @@
 // upiId: your UPI ID. Leave "" to hide the UPI box.
 // upiName: the name payers see. upiQrImage: your own QR image file; leave "" to draw one from upiId.
 // fees: the fee list shown on the site; "per" is the period. New members get the fee of their discipline.
+// instagram: the page name without @, for the link in Contact and the last slide on the gym screen. Leave "" to hide both.
 // notices: holiday or timing alerts shown at the top of the site. Example:
 //   { "title": "Holiday", "text": "Academy closed on 1 Jan for New Year.", "from": "2026-12-28", "until": "2027-01-01" }
 //   "from" and "until" are optional (YYYY-MM-DD); a notice hides itself after "until".
@@ -18,6 +19,7 @@ window.SITE = {
   "upiId": "9315639422@ptyes",
   "upiName": "Gourav",
   "upiQrImage": "upi-qr.jpg",
+  "instagram": "therisinggrind_",
   "notices": [],
   "fees": [
     { "name": "Pencak Silat", "amount": 1500, "per": "month" },

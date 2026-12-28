@@ -125,3 +125,17 @@ input::placeholder{color:#93939b}input:focus,select:focus{outline:0;border-color
 @media (min-aspect-ratio:19/20) and (min-width:821px){.end{background:linear-gradient(0deg,rgba(5,5,7,.9) 6%,rgba(5,5,7,.5) 40%,transparent 66%)}}
 .slab{grid-template-columns:minmax(0,1fr)}
 @media (max-width:380px){.fee{padding:10px 14px;font-size:18px;flex-wrap:wrap}.fee[aria-pressed=true] b{font-size:33px}}
+.film{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.ontv body{cursor:pointer}
+.tvsw{position:fixed;left:0;top:0;z-index:2;margin:0;padding:0;border:0;background:none;box-shadow:none;pointer-events:none}
+.tvsw[hidden],.tvsw b[hidden]{display:none}
+.tvsw b{position:absolute;right:-5px;bottom:-9px;width:26px;height:26px;border-radius:50%;background:#c20f18;box-shadow:0 0 0 2px rgba(10,10,12,.9)}
+.tvsw b::after{content:"";position:absolute;left:10px;top:7px;border:6px solid transparent;border-left:9px solid #fff;border-right:0}
+.tvsw[aria-checked=true] b{background:#26272b}
+.tvsw[aria-checked=true] b::after{left:9px;top:9px;border:0;width:8px;height:8px;background:#fff}
+.tvsw[aria-busy=true] b::after{left:5px;top:5px;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;background:none;animation:tvspin .8s linear infinite}
+@keyframes tvspin{to{transform:rotate(1turn)}}
+.tvsw:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tvlink{position:fixed;left:0;top:0;z-index:2;display:block}
+.tvlink[hidden]{display:none}
+.tvlink:focus-visible{outline:3px solid #fff;outline-offset:3px}
