@@ -21,6 +21,11 @@ Website for Planet of Combat Sports, a combat sports academy in New Delhi. Visit
 - **Plan pause**: pause a member's plan and resume it later; the paused days are added to the end date.
 - **Members**: add, edit, search and delete members with discipline, height, weight, blood group, join date, monthly fee and plan end date. A badge shows only when renewal is close.
 - **ID cards**: the member's photo (taken with the phone camera or picked from the gallery, shrunk to a small JPEG before saving), member ID, height, weight, blood group, validity, the academy's address and numbers, and a check-in QR code. Downloads as PNG.
+- **Site details**: the owner changes what visitors see, with no code change:
+  - *Classes on one day*: for today or a date in the next three months, cancel a class, move its time, change the coach or add an extra class. The weekly schedule stays the same, and "Go back to the weekly schedule" removes the change. Visitors see it under Today's classes on that day, and in the weekly schedule once the date is less than a week away.
+  - *Weekly schedule*: add, change or remove classes. The first save removes the "sample timings" note.
+  - *Fee amounts*: apply to the site and to members added from then on. Existing members keep the fee saved on their own record.
+  - *Contact details*: up to three phone numbers, address and opening hours. ID cards, receipts and the WhatsApp and call buttons use them too.
 - **Backup**: *Save backup to Google Drive* opens the phone's share sheet with the backup file so it can be saved to Drive (browsers that can't share files download it instead); *Download backup* saves it locally. Backups include members, photos, payments and attendance and restore on any device. The desk shows a reminder when the last backup is more than 7 days old.
 
 ## How data is stored
@@ -29,8 +34,11 @@ Members, payments, attendance and photos live in a Supabase database (one `membe
 
 - `api/register.js`: public sign-up, saved as a pending member.
 - `api/check-pin.js`: checks the desk passcode and returns a 12-hour desk token.
-- `api/desk.js`: list, save, delete and import members; needs the desk token.
+- `api/desk.js`: list, save, delete and import members, and read and save the site details; needs the desk token.
+- `api/site.js`: public, read only: the saved site details (contact, fee amounts, schedule, one-day changes) and never member data.
 - `api/health.js`: returns only `{ ok }`, for a quick check that the desk is ready.
+
+The site details sit in one extra row of the same table, with the id `site:settings`. Member ids can't contain a colon, so saving, deleting, importing or restoring members can't touch it, and the member list leaves it out. It is not part of the members backup file. Values are checked on the server (`api/_lib/site.js`), and a save from a screen that is out of date is refused instead of undoing a newer one. If you ever roll back to a version from before December 28, 2026, that row would show up as a member with no name; leave it there.
 
 `.vercelignore` keeps this README and the SQL file off the live site, and the page itself shows no setup details.
 
@@ -57,7 +65,9 @@ The passcode guards the desk and its database calls; anyone who knows it can rea
 
 ## Editing the academy details and schedule
 
-Everything public lives in [`config.js`](config.js): name, phone numbers, address, opening hours, fees, UPI ID, notices and the weekly schedule. Edit it and push to `main`; Vercel redeploys the live site. Set `sampleSchedule` to `false` once the timings are the real ones.
+The owner changes phone numbers, address, opening hours, fee amounts, the weekly schedule and single days in the desk, under **Site details**. Once saved there, those win over [`config.js`](config.js), section by section.
+
+`config.js` holds the starting values, which show when nothing is saved yet or the saved details can't be reached. It is also the only place for the academy name, UPI details, notices, and the list of disciplines and their fee period. Edit it and push to `main`; Vercel redeploys the live site.
 
 ## Tech
 

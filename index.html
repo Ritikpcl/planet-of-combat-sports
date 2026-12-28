@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="config.js"></script>
+<script>window.SAVED=location.protocol==="file:"?null:fetch("/api/site",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null)</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -84,7 +85,25 @@ input,select{font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border-
 .msg{min-height:1.4em;font-size:14px;color:var(--mute);margin-top:8px}
 .cardwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:20px;align-items:start}
 canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:block}
-.sched-edit td input,.sched-edit td select{min-width:110px}
+.daybox{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:0 14px}
+.daybox summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:10px;font-weight:800}
+.daybox summary::before{content:'+';font-size:22px;width:16px;color:var(--red2)}
+.daybox[open] summary::before{content:'–'}
+.daybox summary small{color:var(--mute);font-weight:600}
+.daybox[open]{padding-bottom:14px}
+.crow{display:grid;grid-template-columns:130px 130px minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.crow.off input:not([type=checkbox]){text-decoration:line-through;color:var(--mute)}
+.crow label.tick{flex-direction:row;align-items:center;gap:8px;min-height:44px}
+.tick input{width:22px;height:22px;min-height:0;accent-color:var(--red)}
+.saverow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.saverow .msg{margin:0;flex:1 1 200px}
+.dirty>.saverow{position:sticky;bottom:0;background:var(--panel);padding:10px 0;border-top:2px solid var(--red);z-index:2}
+.edit+.edit{margin-top:16px}
+.only{margin-top:10px;padding-top:6px;border-top:3px solid var(--red)}
+.only h4{margin:0;font-size:14px;color:var(--red2)}
+s{opacity:.65}.offtag{color:var(--red2);font-weight:700;font-size:14px;white-space:nowrap}
+.today .offtag{color:#ff7b86}
+@media(max-width:700px){.crow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.crow .wide{grid-column:1/-1}}
 .dialog{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
 .dialog.open{display:flex}
 .dialog div{background:var(--panel);color:var(--ink);border-radius:12px;padding:22px;max-width:420px}
@@ -146,7 +165,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
     <h1><span class="aname1">Planet of</span><br><span>Combat</span> Sports</h1>
     <p id="heroAddr">Address to be added</p>
     <div class="cta"><a class="btn phlink" href="#contact">Call <span class="phfirst">number to be added</span></a><a class="btn ghost" href="#schedule">See the schedule</a></div>
-    <div class="today"><h3 id="todayTitle">Today's classes</h3><ul id="todayList"><li class="empty">Loading the schedule…</li></ul></div>
+    <div class="today"><h3 id="todayTitle">Today's classes</h3><p id="todayNote" hidden style="margin:0 0 6px;font-size:14px">Changed for today only.</p><ul id="todayList"><li class="empty">Loading the schedule…</li></ul></div>
   </div>
   <img class="herologo" src="logo.jpg" alt="Planet of Combat Sports logo: two fighters over a red globe, Combat Sports Academy, Nangloi, Delhi" width="475" height="385">
 </div></header>
@@ -213,6 +232,7 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
     <button role="tab" data-t="attend" aria-selected="false">Attendance</button>
     <button role="tab" data-t="members" aria-selected="false">Members</button>
     <button role="tab" data-t="cards" aria-selected="false">ID cards</button>
+    <button role="tab" data-t="site" aria-selected="false">Site details</button>
     <button role="tab" data-t="backup" aria-selected="false">Backup</button>
   </div>
 
@@ -273,6 +293,42 @@ canvas#card{width:100%;height:auto;border-radius:14px;box-shadow:0 10px 30px rgb
     </div>
   </div>
 
+  <div data-p="site" hidden>
+    <div class="panel" id="siteWait"><p class="note" id="siteWaitText" style="margin:0">Loading the site details…</p><div class="cta" id="siteRetryRow" hidden style="margin-bottom:0"><button class="btn sm" type="button" id="siteRetry">Try again</button></div></div>
+    <div id="siteForms" hidden>
+      <form class="panel edit" id="ed_day" novalidate><h3>Classes on one day</h3>
+        <p class="note">Cancel a class, move its time, change the coach or add an extra class for one date. The weekly schedule stays the same.</p>
+        <label style="max-width:240px">Date<input type="date" id="dayDate"></label>
+        <p class="note" id="dayInfo"></p>
+        <div id="dayRows"></div>
+        <div class="cta"><button class="btn sm quiet" type="button" id="dayAdd">Add a class</button><button class="btn sm quiet" type="button" id="dayOff">Cancel all classes</button><button class="btn sm quiet" type="button" id="dayReset" hidden>Go back to the weekly schedule</button></div>
+        <div class="saverow"><button class="btn" type="submit">Save this day</button><p class="msg" role="status"></p></div>
+      </form>
+      <form class="panel edit" id="ed_schedule" novalidate><h3>Weekly schedule</h3>
+        <div class="note" id="sampleInfo" hidden><p>These are sample classes. Change or remove them, then save. Once you save, visitors see this week as your real timings.</p><button class="btn sm quiet" type="button" id="weekClear">Remove all sample classes</button></div>
+        <div id="weekRows" style="margin-top:12px"></div>
+        <div class="saverow"><button class="btn" type="submit">Save weekly schedule</button><p class="msg" role="status"></p></div>
+      </form>
+      <form class="panel edit" id="ed_fees" novalidate><h3>Fee amounts</h3>
+        <p class="note">New amounts show on the site and apply to members who join from now on. Members you already have keep their own fee, which you can change with Edit in Members.</p>
+        <div class="grid" id="feeInputs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px"></div>
+        <div class="saverow"><button class="btn" type="submit">Save fees</button><p class="msg" role="status"></p></div>
+      </form>
+      <form class="panel edit" id="ed_contact" novalidate><h3>Contact details</h3>
+        <p class="note">These show on the site, on ID cards and on receipts.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px">
+          <label>Main number (calls and WhatsApp)<input id="c_ph0" type="tel" maxlength="20" autocomplete="off"></label>
+          <label>Second number (optional)<input id="c_ph1" type="tel" maxlength="20" autocomplete="off"></label>
+          <label>Third number (optional)<input id="c_ph2" type="tel" maxlength="20" autocomplete="off"></label>
+          <label style="grid-column:1/-1">Address<input id="c_addr" maxlength="200" autocomplete="off"></label>
+          <label style="grid-column:1/-1">Opening hours (optional)<input id="c_hours" maxlength="120" autocomplete="off" placeholder="Monday to Saturday, 6 AM to 9 PM"></label>
+        </div>
+        <div class="saverow"><button class="btn" type="submit">Save contact details</button><p class="msg" role="status"></p></div>
+      </form>
+      <datalist id="clsList"></datalist>
+    </div>
+  </div>
+
   <div data-p="backup" hidden>
     <div class="panel"><h3>Backup your members</h3><p class="note">Download a backup file now and then, and after big changes. If anything goes wrong, you can bring everything back from the file, including payments and attendance.</p>
       <div class="cta"><button class="btn" type="button" id="driveBtn">Save backup to Google Drive</button><button class="btn quiet" type="button" id="exportBtn">Download backup</button><label class="btn quiet" for="importFile" style="flex-direction:row">Restore from backup<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
@@ -303,8 +359,17 @@ const fmt12=t=>{if(!t)return'';let [h,m]=t.split(':').map(Number);const ap=h>=12
 const digits=s=>String(s||'').replace(/\D/g,'');
 const rupee=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');
 
-let S={name:'Planet of Combat Sports',phone:'',address:'',hours:'',upiId:'',notices:[],schedule:[],...(window.SITE||{})};
-const NUMS=String(S.phone||'').split(/[,\/;]| or /).map(x=>x.trim()).filter(Boolean);
+const BASE={name:'Planet of Combat Sports',phone:'',address:'',hours:'',upiId:'',notices:[],schedule:[],...(window.SITE||{}),days:{}};
+let S=BASE,NUMS=[];
+/* Details saved in the desk go over the ones in config.js. */
+const SITEKEY='pcs_site_v1';
+function mergeSite(site){const s={...BASE},c=site?.contact;
+  if(c&&Array.isArray(c.phones)&&c.phones.length){s.phone=c.phones.join(', ');s.address=c.address||BASE.address;s.hours=c.hours||''}
+  if(site?.fees)s.fees=(BASE.fees||[]).map(f=>Object.hasOwn(site.fees,f.name)?{...f,amount:site.fees[f.name]}:f);
+  if(Array.isArray(site?.schedule)){s.schedule=site.schedule;s.sampleSchedule=false}
+  if(site?.days)s.days=site.days;
+  S=s;NUMS=String(S.phone||'').split(/[,\/;]| or /).map(x=>x.trim()).filter(Boolean)}
+mergeSite((()=>{try{return JSON.parse(localStorage.getItem(SITEKEY)||'null')}catch{return null}})());
 const waNum=p=>{let d=digits(p);if(d.length===10)d='91'+d;return d};
 
 /* ---------- storage ---------- */
@@ -318,14 +383,14 @@ const byId=id=>members.find(x=>x.id===id);
 /* member sync; the browser copy stays as a cache */
 let CLOUD=false,TOKEN=null,pending=[];const DIRTY=new Set(JSON.parse((()=>{try{return localStorage.getItem('pcs_dirty')||'[]'}catch{return '[]'}})()));
 const keepDirty=()=>{try{localStorage.setItem('pcs_dirty',JSON.stringify([...DIRTY]))}catch{}};
-async function api(action,payload={}){const r=await fetch('/api/desk',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(TOKEN||'')},body:JSON.stringify({action,...payload})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok){const e=new Error(j.error||'http');e.status=r.status;throw e}return j}
+async function api(action,payload={}){const r=await fetch('/api/desk',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(TOKEN||'')},body:JSON.stringify({action,...payload})});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok){const e=new Error(j.error||'http');e.status=r.status;e.say=j.message;throw e}return j}
 function cloudBar(text,sub,btn,fn){$('cloudBar').hidden=!text;$('cloudText').textContent=text||'';$('cloudSub').textContent=sub||'';$('cloudBtn').hidden=!btn;$('cloudBtn').textContent=btn||'';$('cloudBtn').onclick=fn||null}
 async function pushDirty(){if(!CLOUD||!DIRTY.size)return;for(const id of [...DIRTY]){const m=byId(id);try{if(m)await api('save',{member:m});else await api('delete',{id});DIRTY.delete(id)}catch{break}}keepDirty();
   if(DIRTY.size)cloudBar('Some changes are not synced yet','They are kept on this device. Check the internet connection and try again.','Try again',pushDirty);else if(!$('cloudBar').dataset.keep)cloudBar('')}
 function markDirty(id){DIRTY.add(id);keepDirty();pushDirty()}
 function save(m){if(!persist())throw new Error('storage');refresh();if(m)markDirty(m.id)}
 function cloudDelete(id){markDirty(id)}
-async function loadCloud(){if(!TOKEN)return;try{const {rows}=await api('list');CLOUD=true;$('cloudBar').dataset.keep='';
+async function loadCloud(){if(!TOKEN)return;loadSite();try{const {rows}=await api('list');CLOUD=true;$('cloudBar').dataset.keep='';
   const active=rows.filter(r=>r.status==='active').map(r=>norm({...r.data,id:r.id}));pending=rows.filter(r=>r.status==='pending').map(r=>({id:r.id,...r.data}));
   const local=members;const online=new Set(active.map(m=>m.id));const onlyLocal=local.filter(m=>!online.has(m.id)&&!DIRTY.has(m.id));
   members=active.map(m=>DIRTY.has(m.id)&&byIdIn(local,m.id)?byIdIn(local,m.id):m);local.filter(m=>DIRTY.has(m.id)&&!online.has(m.id)).forEach(m=>members.push(m));persist();refresh();renderPending();
@@ -336,7 +401,7 @@ const byIdIn=(list,id)=>list.find(x=>x.id===id);
 function renderPending(){const n=pending.length;$('signupTab').textContent='New sign-ups'+(n?' ('+n+')':'');
   $('pendList').innerHTML=CLOUD?(n?pending.map(p=>`<div class="rrow">${p.photo&&/^data:image\//.test(p.photo)?`<img class="avatar" src="${esc(p.photo)}" alt="">`:''}<div class="who"><b>${esc(p.name)}</b> <small>${esc(p.disc||'')}</small><br><small>${esc(p.phone||'')} · ${p.height?esc(p.height)+' cm':'—'} · ${p.weight?esc(p.weight)+' kg':'—'}${p.blood?' · '+esc(p.blood):''} · signed up ${esc(nice((p.registered||'').slice(0,10)))}</small>${p.note?`<br><small>${esc(p.note)}</small>`:''}</div>${p.phone?`<a class="btn sm ghost" href="tel:${esc(String(p.phone).replace(/[^\d+]/g,''))}">Call</a>`:''}<button class="btn sm" type="button" data-approve="${esc(p.id)}">Approve</button><button class="btn sm quiet" type="button" data-reject="${esc(p.id)}">Reject</button></div>`).join(''):'<p class="empty">No new sign-ups.</p>'):'<p class="empty">Sign-ups could not be loaded right now.</p>'}
 $('pendList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.approve){const p=pending.find(x=>x.id===b.dataset.approve);if(!p)return;b.disabled=true;const t=todayStr();
+  if(b.dataset.approve){const p=pending.find(x=>x.id===b.dataset.approve);if(!p)return;b.disabled=true;const t=todayStr();if(!siteReady&&!await loadSite()){b.disabled=false;$('pendMsg').textContent='Could not approve. Try again.';return}
     const m=norm({id:p.id,name:p.name,phone:p.phone,disc:p.disc,height:p.height,weight:p.weight,blood:p.blood,photo:p.photo||'',note:p.note||'',join:t,fee:feeFor(p.disc)??'',due:t,code:nextCode(),created:new Date().toISOString()});
     try{await api('save',{member:m});members.push(m);pending=pending.filter(x=>x.id!==p.id);persist();refresh();renderPending();$('pendMsg').textContent=`${m.name} approved as ${m.code}. Record their first payment in Fees.`}catch{b.disabled=false;$('pendMsg').textContent='Could not approve. Try again.'}}
   if(b.dataset.reject){const p=pending.find(x=>x.id===b.dataset.reject);if(!p)return;openModal(`<p>Reject and delete the sign-up from ${esc(p.name)}?</p><div class="cta"><button class="btn" type="button" id="rejYes">Reject</button></div>`);
@@ -366,13 +431,18 @@ function renderPublic(){
   const fees=Array.isArray(S.fees)?S.fees:[];$('feeList').innerHTML=fees.map(f=>`<div class="fee"><h3>${esc(f.name)}</h3><b>${esc(rupee(f.amount))}</b><small>per ${esc(f.per||'month')}</small></div>`).join('');
   renderSchedule();
 }
+const dayName=s=>DAYS[(parse(s).getDay()+6)%7];
+const weekly=d=>(Array.isArray(S.schedule)?S.schedule:[]).filter(x=>x.day===d).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+const dayChange=s=>Array.isArray(S.days?.[s])?S.days[s]:null;
+const clsText=x=>(x.off?`<s>${esc(x.cls)}</s> <em class="offtag">Cancelled</em>`:esc(x.cls))+(x.extra&&!x.off?' <em class="offtag">Extra class</em>':'');
 function renderSchedule(){
-  const list=Array.isArray(S.schedule)?S.schedule:[];const td=DAYS[(new Date().getDay()+6)%7];
+  const today=todayStr(),td=dayName(today);
   $('schedNote').hidden=!S.sampleSchedule;
-  const by=d=>list.filter(x=>x.day===d).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
-  $('week').innerHTML=DAYS.map(d=>{const items=by(d);return `<div class="day${d===td?' is-today':''}"><h3>${d}</h3>${items.length?items.map(x=>`<div class="slot"><b>${esc(fmt12(x.start))} to ${esc(fmt12(x.end))}</b><span>${esc(x.cls)}</span>${x.coach?`<small>${esc(x.coach)}</small>`:''}</div>`).join(''):'<p class="empty">Rest day</p>'}</div>`}).join('');
-  const t=by(td);$('todayTitle').textContent="Today's classes · "+td;
-  $('todayList').innerHTML=t.length?t.map(x=>`<li><b>${esc(fmt12(x.start))}</b><span>${esc(x.cls)}</span></li>`).join(''):'<li class="empty">No classes today</li>';
+  const by=weekly;const soon={};for(let i=0;i<7;i++){const s=addDays(today,i);if(dayChange(s))soon[dayName(s)]=s}
+  const only=d=>{const s=soon[d];if(!s)return'';const l=dayChange(s);return `<div class="only"><h4>Only on ${esc(nice(s))}</h4>${l.length?l.map(x=>`<div class="slot"><b>${esc(fmt12(x.start))} to ${esc(fmt12(x.end))}</b><span>${clsText(x)}</span>${x.coach?`<small>${esc(x.coach)}</small>`:''}</div>`).join(''):'<p class="empty">No classes</p>'}</div>`};
+  $('week').innerHTML=DAYS.map(d=>{const items=by(d);return `<div class="day${d===td?' is-today':''}"><h3>${d}</h3>${items.length?items.map(x=>`<div class="slot"><b>${esc(fmt12(x.start))} to ${esc(fmt12(x.end))}</b><span>${esc(x.cls)}</span>${x.coach?`<small>${esc(x.coach)}</small>`:''}</div>`).join(''):'<p class="empty">Rest day</p>'}${only(d)}</div>`}).join('');
+  const ch=dayChange(today),t=ch||by(td);$('todayTitle').textContent="Today's classes · "+td;$('todayNote').hidden=!ch;
+  $('todayList').innerHTML=t.length?t.map(x=>`<li><b>${esc(fmt12(x.start))}</b><span>${clsText(x)}${x.coach?` <small>with ${esc(x.coach)}</small>`:''}</span></li>`).join(''):'<li class="empty">No classes today</li>';
 }
 
 /* ---------- QR ---------- */
@@ -609,10 +679,74 @@ $('jform').addEventListener('submit',async e=>{e.preventDefault();const name=$('
   if(r&&r.ok){$('jform').reset();joinPhoto='';$('j_photoPrev').hidden=true;$('jMsg').textContent='Thank you, '+name+'! The academy will call you soon to confirm your batch.';return}
   $('jMsg').textContent=r&&r.error==='unavailable'?'Online sign-up is not available right now. Please call or WhatsApp us.':r&&r.error==='phone'?'Please check your mobile number.':r&&r.error==='photo'?'That photo could not be sent. Try another one, or send the form without it.':'Something went wrong. Please try again, or call us.'});
 
+/* ---------- site details ---------- */
+let siteReady=false,AT={},shownDate='';
+const EDS=['day','schedule','fees','contact'];
+const dirty=k=>$('ed_'+k).classList.contains('dirty');
+const setDirty=(k,on)=>$('ed_'+k).classList.toggle('dirty',on);
+const edMsg=(k,t)=>{$('ed_'+k).querySelector('.msg').textContent=t};
+// Puts saved details in place everywhere: public page, ID card, and the fee waiting in the add-member form.
+function useSite(site){const was=feeFor($('f_disc').value);mergeSite(site);try{localStorage.setItem(SITEKEY,JSON.stringify(site||{}))}catch{}
+  renderPublic();drawCard();if(!editId&&String($('f_fee').value)===String(was??''))$('f_fee').value=feeFor($('f_disc').value)??''}
+const classRow=(c,kind)=>`<div class="crow${c.off?' off':''}"${c.extra?' data-extra="1"':''}>
+  <label>Starts<input type="time" data-k="start" value="${esc(c.start)}"></label><label>Ends<input type="time" data-k="end" value="${esc(c.end)}"></label>
+  <label class="wide">Class<input data-k="cls" list="clsList" maxlength="40" autocomplete="off" value="${esc(c.cls)}"></label><label class="wide">Coach (optional)<input data-k="coach" maxlength="40" autocomplete="off" value="${esc(c.coach)}"></label>
+  ${kind==='day'&&!c.extra?`<label class="tick"><input type="checkbox" data-k="off"${c.off?' checked':''}>Cancelled</label>`:'<button class="btn sm quiet" type="button" data-rm>Remove</button>'}</div>`;
+const readRows=box=>[...box.querySelectorAll('.crow')].map(r=>{const o={};r.querySelectorAll('[data-k]').forEach(i=>o[i.dataset.k]=i.type==='checkbox'?i.checked:i.value.trim());if(r.dataset.extra)o.extra=true;return o})
+  .filter(o=>o.start||o.end||o.cls||o.coach);
+function countDays(){document.querySelectorAll('#weekRows .daybox').forEach(d=>{const n=d.querySelectorAll('.crow').length;d.querySelector('small').textContent=n?n+' class'+(n===1?'':'es'):'Rest day'})}
+function fillDay(){const t=todayStr();if(!shownDate||shownDate<t)shownDate=t;$('dayDate').min=t;$('dayDate').max=addDays(t,90);$('dayDate').value=shownDate;
+  const ch=dayChange(shownDate),day=dayName(shownDate),list=ch||weekly(day);
+  $('dayInfo').textContent=(shownDate===t?'Today, ':'')+day+' '+nice(shownDate)+'. '+(ch?'This day has its own classes.':list.length?'Same as the weekly schedule right now.':'No classes in the weekly schedule.');
+  $('dayRows').innerHTML=list.map(c=>classRow(c,'day')).join('');$('dayReset').hidden=!ch;$('dayOff').hidden=!list.length;setDirty('day',false)}
+function fillWeek(){const open=new Set([...document.querySelectorAll('#weekRows [open]')].map(d=>d.dataset.day));$('sampleInfo').hidden=!S.sampleSchedule;
+  $('weekRows').innerHTML=DAYS.map(d=>`<details class="daybox" data-day="${d}"${open.has(d)?' open':''}><summary>${d} <small></small></summary><div class="rows">${weekly(d).map(c=>classRow(c)).join('')}</div><button class="btn sm quiet" type="button" data-add>Add a class</button></details>`).join('');countDays();setDirty('schedule',false)}
+function fillFees(){$('feeInputs').innerHTML=(S.fees||[]).map(f=>`<label>${esc(f.name)} (₹ per ${esc(f.per||'month')})<input type="number" inputmode="numeric" min="1" step="1" data-fee="${esc(f.name)}" value="${esc(f.amount)}"></label>`).join('');setDirty('fees',false)}
+function fillContact(){[0,1,2].forEach(i=>$('c_ph'+i).value=NUMS[i]||'');$('c_addr').value=S.address||'';$('c_hours').value=S.hours||'';setDirty('contact',false)}
+const FILL={day:fillDay,schedule:fillWeek,fees:fillFees,contact:fillContact};
+function fillForms(force){$('clsList').innerHTML=[...new Set([...DISC,...(S.schedule||[]).map(c=>c.cls)])].map(d=>`<option value="${esc(d)}">`).join('');
+  EDS.forEach(k=>{if(k===force||!dirty(k))FILL[k]()})}
+function relock(){try{sessionStorage.removeItem(UKEY)}catch{}showLock()}
+// Forms with unsaved typing keep their own version stamp, so saving over a newer change is caught.
+async function loadSite(force){if(!TOKEN)return false;try{const r=await api('site');const old=AT;AT={...r.at};
+    if(siteReady)EDS.forEach(k=>{if(k!==force&&dirty(k)){const key=k==='day'?shownDate:k;if(old[key])AT[key]=old[key];else delete AT[key]}});
+    useSite(r.site);siteReady=true;$('siteWait').hidden=true;$('siteForms').hidden=false;fillForms(force);return true}
+  catch(e){if(e.status===401){relock();return false}if(!siteReady){$('siteWaitText').textContent='The site details could not be loaded. Check the internet connection.';$('siteRetryRow').hidden=false}return false}}
+$('siteRetry').addEventListener('click',()=>{$('siteWaitText').textContent='Loading the site details…';$('siteRetryRow').hidden=true;loadSite()});
+async function saveSite(k,value,done){const key=k==='day'?value.date:k,form=$('ed_'+k);if(form.dataset.busy)return;form.dataset.busy='1';edMsg(k,'Saving…');
+  try{const r=await api('site-save',{section:k,value,base:AT[key]||''});if(r.at[key])AT[key]=r.at[key];else delete AT[key];
+    useSite(r.site);setDirty(k,false);fillForms();edMsg(k,done)}
+  catch(e){if(e.status===401){relock();$('pinMsg').textContent='Enter the passcode again. Your changes are still here, so you can save them after that.';edMsg(k,'Not saved yet.')}
+    else if(e.message==='changed'){edMsg(k,'Not saved. This was changed on another device in the meantime. ');const b=document.createElement('button');b.type='button';b.className='btn sm quiet';b.textContent='Show the latest';b.onclick=async()=>{edMsg(k,await loadSite(k)?'This is the latest version.':'Could not load it. Try again.')};form.querySelector('.msg').append(b)}
+    else edMsg(k,e.say||'Could not save. Check the internet connection and try again.')}
+  finally{delete form.dataset.busy}}
+EDS.forEach(k=>{const f=$('ed_'+k);f.addEventListener('input',e=>{if(e.target.id==='dayDate')return;setDirty(k,true);edMsg(k,'');if(e.target.dataset.k==='off')e.target.closest('.crow').classList.toggle('off',e.target.checked)})});
+$('dayDate').addEventListener('change',()=>{const v=$('dayDate').value;if(!v||v===shownDate){$('dayDate').value=shownDate;return}
+  if(dirty('day')){$('dayDate').value=shownDate;edMsg('day','Save your changes for '+nice(shownDate)+' first.');return}
+  if(v<todayStr()||v>$('dayDate').max){$('dayDate').value=shownDate;edMsg('day','Pick a date from today up to three months ahead.');return}
+  shownDate=v;edMsg('day','');fillDay()});
+const addRow=(box,c,kind)=>{box.insertAdjacentHTML('beforeend',classRow(c,kind));box.lastElementChild.querySelector('input').focus()};
+$('dayAdd').addEventListener('click',()=>{addRow($('dayRows'),{extra:true},'day');setDirty('day',true);edMsg('day','')});
+$('dayOff').addEventListener('click',()=>{$('dayRows').querySelectorAll('[data-k=off]').forEach(i=>{i.checked=true;i.closest('.crow').classList.add('off')});$('dayRows').querySelectorAll('[data-extra]').forEach(r=>r.remove());setDirty('day',true);edMsg('day','')});
+$('dayRows').addEventListener('click',e=>{if(e.target.closest('[data-rm]')){e.target.closest('.crow').remove();setDirty('day',true)}});
+$('dayReset').addEventListener('click',()=>saveSite('day',{date:shownDate,list:null},'Done. '+nice(shownDate)+' follows the weekly schedule again.'));
+$('weekRows').addEventListener('click',e=>{const add=e.target.closest('[data-add]'),rm=e.target.closest('[data-rm]');if(!add&&!rm)return;if(add)addRow(add.previousElementSibling,{});else rm.closest('.crow').remove();countDays();setDirty('schedule',true);edMsg('schedule','')});
+$('weekClear').addEventListener('click',()=>{$('weekRows').querySelectorAll('.crow').forEach(r=>r.remove());countDays();setDirty('schedule',true)});
+$('ed_day').addEventListener('submit',e=>{e.preventDefault();saveSite('day',{date:shownDate,list:readRows($('dayRows'))},shownDate===todayStr()?'Saved. Visitors see it now.':'Saved. Visitors see it in the weekly schedule once the date is less than a week away.')});
+$('ed_schedule').addEventListener('submit',e=>{e.preventDefault();saveSite('schedule',[...document.querySelectorAll('#weekRows .daybox')].flatMap(d=>readRows(d).map(c=>({day:d.dataset.day,...c}))),'Saved. Visitors see the new schedule now.')});
+$('ed_fees').addEventListener('submit',e=>{e.preventDefault();saveSite('fees',Object.fromEntries([...document.querySelectorAll('[data-fee]')].map(i=>[i.dataset.fee,i.value])),'Saved. Visitors see the new fees now.')});
+$('ed_contact').addEventListener('submit',e=>{e.preventDefault();saveSite('contact',{phones:[0,1,2].map(i=>$('c_ph'+i).value),address:$('c_addr').value,hours:$('c_hours').value},'Saved. Visitors see the new details now.')});
+addEventListener('beforeunload',e=>{if(EDS.some(dirty))e.preventDefault()});
+// Visitors: use what is saved, and look again when they come back to an open page.
+const gotSite=j=>{if(j&&j.ok&&!siteReady)useSite(j.site)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden||location.protocol==='file:')return;if(siteReady&&unlocked()){loadSite();return}
+  renderSchedule();fetch('/api/site',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.ok)useSite(j.site)}).catch(()=>{})});
+
 /* ---------- tabs + boot ---------- */
-function showTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='cards')drawCard();if(t!=='attend')stopScan()}
+function showTab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);if(t==='cards')drawCard();if(t==='site'){if(siteReady)fillForms();loadSite()}if(t!=='attend')stopScan()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
 renderPublic();resetForm();members=load();refresh();
+window.SAVED?.then(gotSite);
 document.fonts?.ready?.then(drawCard);
 function route(){const on=location.hash==='#desk';$('desk').hidden=!on;$('desklink').hidden=!on;if(on){showLock();$('desk').scrollIntoView?.()}else stopScan()}
 addEventListener('hashchange',route);route();if(unlocked()&&TOKEN)loadCloud();renderPending();

@@ -1,5 +1,6 @@
 // Owner's desk data API. Every call needs the token from /api/check-pin.
 const { readBody, tokenOk, dbConfigured, db } = require('./_lib/server');
+const { SITE_ID, Check, readForDesk, saveSection } = require('./_lib/site');
 
 const idOk = (v) => typeof v === 'string' && /^[\w-]{1,80}$/.test(v);
 const cleanMember = (m) => {
@@ -18,8 +19,8 @@ module.exports = async (req, res) => {
   const now = new Date().toISOString();
   try {
     if (b.action === 'list') {
-      const rows = await db('members?select=id,status,data,created_at&order=created_at.asc');
-      res.status(200).json({ ok: true, rows });
+      const rows = await db('members?select=id,status,data,created_at&id=neq.' + encodeURIComponent(SITE_ID) + '&order=created_at.asc');
+      res.status(200).json({ ok: true, rows: rows.filter((r) => r.id !== SITE_ID) });
     } else if (b.action === 'save') {
       const m = cleanMember(b.member);
       if (!m) { res.status(400).json({ ok: false, error: 'member' }); return; }
@@ -36,10 +37,17 @@ module.exports = async (req, res) => {
         await db('members?on_conflict=id', { method: 'POST', prefer: 'resolution=merge-duplicates', body: chunk });
       }
       res.status(200).json({ ok: true, count: list.length });
+    } else if (b.action === 'site') {
+      res.status(200).json({ ok: true, ...(await readForDesk()) });
+    } else if (b.action === 'site-save') {
+      const saved = await saveSection(b.section, b.value, b.base);
+      if (saved) res.status(200).json({ ok: true, ...saved });
+      else res.status(409).json({ ok: false, error: 'changed' });
     } else {
       res.status(400).json({ ok: false, error: 'action' });
     }
   } catch (e) {
+    if (e instanceof Check) { res.status(400).json({ ok: false, error: 'check', message: e.message }); return; }
     console.error('desk failed', b.action, e.message, e.detail);
     res.status(500).json({ ok: false, error: 'server' });
   }

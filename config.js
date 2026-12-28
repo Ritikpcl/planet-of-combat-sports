@@ -8,6 +8,8 @@
 // notices: holiday or timing alerts shown at the top of the site. Example:
 //   { "title": "Holiday", "text": "Academy closed on 1 Jan for New Year.", "from": "2026-12-28", "until": "2027-01-01" }
 //   "from" and "until" are optional (YYYY-MM-DD); a notice hides itself after "until".
+// Phone numbers, address, hours, fee amounts and the schedule can also be changed in the owner's desk.
+// Once saved there, the desk's version is shown instead of the one below.
 window.SITE = {
   "name": "Planet of Combat Sports",
   "phone": "9315639422, 8800637442",
